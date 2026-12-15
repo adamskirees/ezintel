@@ -6,6 +6,7 @@ import streamlit as st
 from ezintel import checks
 from ezintel import access, autoscan, billing, overnight
 from ezintel import games as games_db
+from ezintel import guess_test
 from ezintel import guides
 from ezintel.alerts import send_alert
 from ezintel.theme import apply_style, dot, dot_table, footer, header, legend
@@ -722,10 +723,11 @@ if company_mode:
 # MODE 2: NORMAL / GAMER MODE
 # ==============================================================================
 else:
-    g_tab1, g_tab2, g_tab3 = st.tabs([
+    g_tab1, g_tab2, g_tab3, g_tab4 = st.tabs([
         ":material/link: Link Checker",
         ":material/mail_lock: Email Leak Check",
         ":material/sports_esports: Game Status",
+        ":material/psychology: Guess Test",
     ])
 
     # --- GAMER TAB 1: FRIEND LINK CHECKER ---
@@ -817,5 +819,15 @@ else:
             show_previews([(g, u, "See the site right now", game_level[g]) for g, u, _, _ in results],
                           intro="Each game's website right now. Handy for spotting a \"down for maintenance\" "
                                 "notice. Click **Zoom in** to look closer.", zoom=True)
+
+    # --- GAMER TAB 4: HOW FAST COULD AN AI GUESS IT? ---
+    with g_tab4:
+        st.header("How Fast Could an AI Guess It?")
+        st.caption("Type a password or a username and see how long a super-fast guessing computer would take to "
+                   "crack it. The test runs only on your device: nothing you type leaves your screen.")
+        st.iframe(guess_test.HTML, height=560)
+        st.caption("Tip: if you'd rather not type your real password, type one that's built the same way "
+                   "(same length, same kinds of letters and numbers). Strength estimates by zxcvbn, Dropbox's "
+                   "open-source password checker.")
 
 footer()
