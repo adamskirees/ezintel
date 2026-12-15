@@ -89,6 +89,7 @@ CSS = """
 
   .st-key-gate_code input, .st-key-owner_code input {-webkit-text-security: disc; text-security: disc;}
   input:focus::placeholder, textarea:focus::placeholder {color: transparent !important; opacity: 0 !important;}
+  [data-testid="InputInstructions"] {display: none !important;}  /* hide "Press Enter to apply" */
   .ez-footer {margin-top:2.5rem; padding-top:1rem; border-top:1px solid #DCE3EC;
               font-size:0.8rem; color:#5A6B82; line-height:1.5;}
   .ez-footer b {color:#14243B;}
