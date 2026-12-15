@@ -31,7 +31,7 @@ def code_box(label: str, key: str, placeholder: str = "Enter code", help: str | 
     code = box.text_input(label, key=key, placeholder=placeholder, autocomplete="off", help=help,
                           label_visibility="collapsed" if collapsed else "visible")
     showing = st.session_state.get(show_key, False)
-    if eye.button("", key=f"{key}_eye", icon=":material/visibility_off:" if showing else ":material/visibility:",
+    if eye.button("", key=f"{key}_eye", icon=":material/visibility:" if showing else ":material/visibility_off:",
                   help="Hide the code" if showing else "Show the code", width="stretch"):
         st.session_state[show_key] = not showing
         st.rerun()
