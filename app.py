@@ -6,7 +6,7 @@ import streamlit as st
 from ezintel import checks
 from ezintel import guides
 from ezintel.alerts import send_alert
-from ezintel.theme import apply_style, footer, header
+from ezintel.theme import apply_style, footer, header, preview_grid
 from ezintel.storage import record_scan, recent_scans
 
 # 1. PAGE SETUP & BRANDING (styling lives in ezintel/theme.py)
@@ -268,6 +268,16 @@ if company_mode:
                             [{"level": x["level"], "title": f"{x['domain']}: {x['verdict']}"} for x in reports])
 
                 st.subheader(f"{brand}: {len(active)} live lookalike(s) out of {len(rows)} checked")
+
+                # Screenshots for every lookalike that answered with a web page.
+                with_pages = [x for x in reports if x["status"] is not None]
+                if with_pages:
+                    with ThreadPoolExecutor(max_workers=8) as pool:
+                        list(pool.map(lambda x: checks.warm_screenshot(x["final_url"]), with_pages))
+                    st.markdown("**Website previews.** Hover over a site to see a picture of it. "
+                                "The picture is taken by a screenshot service, so you never visit the site itself.")
+                    preview_grid([{"domain": x["domain"], "url": x["final_url"], "verdict": x["verdict"],
+                                   "shot": checks.screenshot_url(x["final_url"])} for x in with_pages])
                 if reports:
                     table = pd.DataFrame([{
                         "Link": x["final_url"] or f"https://{x['domain']}",

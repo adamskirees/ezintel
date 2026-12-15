@@ -86,3 +86,8 @@ def test_inspect_empty(monkeypatch):
 def test_inspect_unrelated(monkeypatch):
     html = "<p>" + "We sell handmade pottery in Hobart. " * 20 + "</p>"
     assert _inspect(monkeypatch, html)["verdict"].startswith("ℹ️")
+
+
+def test_screenshot_url():
+    u = checks.screenshot_url("https://ausp0st.com.au/login?x=1")
+    assert u.startswith("https://s.wordpress.com/mshots/v1/https%3A%2F%2Fausp0st.com.au%2Flogin%3Fx%3D1")

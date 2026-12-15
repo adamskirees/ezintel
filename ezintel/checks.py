@@ -624,3 +624,21 @@ def inspect_site(domain: str, brand_domain: str) -> dict:
         out.update(verdict="ℹ️ Real website, probably unrelated", level="low")
         reasons.append(f"{out['words']} words of content that don't mention '{brand_word}'.")
     return out
+
+
+# ---------------------------------------------------------------------------
+# Website previews (screenshots taken by a free public service, so the
+# visitor's browser never loads the lookalike site itself)
+# ---------------------------------------------------------------------------
+
+def screenshot_url(url: str, width: int = 800) -> str:
+    """WordPress mShots: free, no key. First request queues it, later ones return the picture."""
+    return f"https://s.wordpress.com/mshots/v1/{quote(url, safe='')}?w={width}&h=600"
+
+
+def warm_screenshot(url: str) -> None:
+    """Ask the service to start taking the screenshot now, so it's ready when someone hovers."""
+    try:
+        _session().get(screenshot_url(url), timeout=8)
+    except requests.RequestException:
+        pass
