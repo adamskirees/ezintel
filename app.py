@@ -73,6 +73,44 @@ def show_findings(findings):
         plain_english_alert(f.level, f.title, f.what_happened, f.easy_fix)
 
 
+BACKDOOR_GUIDE = """
+**First, don't panic. 🙂**
+
+Think of a website like a big school. The main website is the front door. A **subdomain** is
+another door into the same school, like `admin.yourschool.com` or `test.yourschool.com`.
+
+When a website gets its padlock (the little lock in your browser), the door's name is written in a
+giant public notebook that anyone can read. EZIntel reads that notebook.
+
+**🔴 "High risk" only means the door has an important-sounding name**, like *admin*, *login*, *vpn*
+or *backup*. It's like a door with a sign saying "Teachers' Room". It does **not** mean the door is
+open or broken. It just means it's worth checking that it's locked.
+
+---
+
+**If it's YOUR website (you own it or look after it):**
+
+1. **Make a list.** Download the report and go through the 🔴 doors one by one.
+2. **Ask "do we still use this?"** Old test or backup sites are like a door nobody uses any more.
+   If nobody needs it, ask whoever runs your website to close it for good.
+3. **Lock the important doors properly.** Admin, login and VPN pages need a strong password
+   **plus** a second check, like a code sent to your phone (this is called MFA).
+4. **Hide staff-only doors.** If only your team uses a page, it shouldn't be open to the whole
+   internet. Your IT person can put it behind a VPN or only let in your office's internet address.
+5. **Run the scan again** after fixing things, and once a month after that.
+
+**If it's SOMEONE ELSE'S website (like the example watchlist):**
+
+1. **Look, don't touch.** Don't try to log in, guess passwords or poke at those pages. Reading the
+   public notebook is fine. Trying the door handle is not, and can be against the law.
+2. **If something looks really wrong, tell them nicely.** Look for a "security" or "contact" page on
+   their website, or email their security team. If you can't find anyone, you can report it to the
+   Australian Cyber Security Centre at [cyber.gov.au](https://www.cyber.gov.au/report-and-recover/report).
+
+**Not sure? Ask a grown-up or an IT person** to look at the report with you. That's what
+the Download button is for.
+"""
+
 DEFAULT_WATCHLIST = ["auspost.com.au", "woolworths.com.au", "bunnings.com.au", "bondscouriers.com.au"]
 COMPANY_WATCHLIST = [checks.clean_domain(custom_target)] if custom_target.strip() else DEFAULT_WATCHLIST
 
@@ -127,30 +165,42 @@ if company_mode:
                 findings = checks.subdomain_findings(rows)
                 record_scan("Back-Door Finder", domain, [f.to_dict() for f in findings])
 
+            st.session_state.backdoor_df = pd.DataFrame(all_results) if all_results else None
             if all_results:
-                df = pd.DataFrame(all_results)
-                high_count = int((df["Risk Badge"] == "🔴 High Risk").sum())
-                med_count = int((df["Risk Badge"] == "🟡 Medium Risk").sum())
-                if high_count:
-                    raise_priority(f"Spotted **{high_count} High-Risk** login/admin subdomains in public logs (Back-Door Finder).")
-                    plain_english_alert(
-                        "high", f"Found {high_count} High-Risk Public Subdomains",
-                        "Sensitive-sounding pages (like admin or login portals) showed up in public internet records.",
-                        "Ask your IT team to confirm these pages need to be public, use strong passwords and MFA, "
-                        "and aren't forgotten test sites.")
-                elif med_count:
-                    plain_english_alert("med", f"Found {med_count} Test/Dev Subdomains",
-                                        "Test sites are often forgotten and left unpatched.",
-                                        "Shut down old test sites or restrict them to staff.")
-                else:
-                    plain_english_alert("ok", "No High-Risk Subdomains Flagged", "Public certificate records look clean!")
+                n_high = int((st.session_state.backdoor_df["Risk Badge"] == "🔴 High Risk").sum())
+                if n_high:
+                    raise_priority(f"Spotted **{n_high} High-Risk** login/admin subdomains in public logs (Back-Door Finder).")
 
-                badge_filter = st.multiselect("Show", ["🔴 High Risk", "🟡 Medium Risk", "🟢 Normal"],
-                                              default=["🔴 High Risk", "🟡 Medium Risk"])
-                shown = df[df["Risk Badge"].isin(badge_filter)] if badge_filter else df
-                st.dataframe(shown, width="stretch", hide_index=True)
-                csv = df.to_csv(index=False).encode("utf-8")
-                st.download_button("Download report (CSV)", csv, "ezintel_backdoor_report.csv", "text/csv", icon=":material/download:")
+        # Results are kept in session state so the filter below doesn't wipe them.
+        df = st.session_state.get("backdoor_df")
+        high_count = med_count = 0
+        if df is not None:
+            high_count = int((df["Risk Badge"] == "🔴 High Risk").sum())
+            med_count = int((df["Risk Badge"] == "🟡 Medium Risk").sum())
+            if high_count:
+                plain_english_alert(
+                    "high", f"Found {high_count} High-Risk Public Subdomains",
+                    "Sensitive-sounding pages (like admin or login portals) showed up in public internet records. "
+                    "This is based on the name only. It doesn't prove anything is broken.",
+                    "Read \"What do I do now?\" below.")
+            elif med_count:
+                plain_english_alert("med", f"Found {med_count} Test/Dev Subdomains",
+                                    "Test sites are often forgotten and left unpatched.",
+                                    "Read \"What do I do now?\" below.")
+            else:
+                plain_english_alert("ok", "No High-Risk Subdomains Flagged", "Public certificate records look clean!")
+
+            badge_filter = st.multiselect("Show", ["🔴 High Risk", "🟡 Medium Risk", "🟢 Normal"],
+                                          default=["🔴 High Risk", "🟡 Medium Risk"])
+            shown = df[df["Risk Badge"].isin(badge_filter)] if badge_filter else df
+            st.dataframe(shown, width="stretch", hide_index=True)
+            csv = df.to_csv(index=False).encode("utf-8")
+            st.download_button("Download report (CSV)", csv, "ezintel_backdoor_report.csv", "text/csv",
+                               icon=":material/download:", on_click="ignore")
+
+        with st.expander("What do I do now? (the simple version)", icon=":material/help:",
+                         expanded=bool(high_count or med_count)):
+            st.markdown(BACKDOOR_GUIDE)
 
     # --- TAB 2: SUPPLIER WATCHDOG ---
     with tab2:
@@ -190,7 +240,7 @@ if company_mode:
 
             report = pd.DataFrame([f.to_dict() for f in result.findings])
             st.download_button("Download report (CSV)", report.to_csv(index=False).encode("utf-8"), file_name=f"ezintel_{clean}_report.csv", mime="text/csv",
-                               icon=":material/download:")
+                               icon=":material/download:", on_click="ignore")
 
     # --- TAB 3: LOST KEY ALARM ---
     with tab3:
