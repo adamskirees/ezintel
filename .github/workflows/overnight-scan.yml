@@ -1,0 +1,54 @@
+# Runs the EZIntel auto-scan on a schedule, even when nobody has the app open.
+# Results are saved to the "scan-results" branch, which the app reads in Owner tools.
+# Change how often it runs by editing the cron line (times are UTC).
+# Pause it: GitHub repo > Actions > Overnight scan > "..." > Disable workflow.
+name: Overnight scan
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # every 3 hours
+  workflow_dispatch:          # adds a "Run workflow" button on GitHub
+
+permissions:
+  contents: write
+
+concurrency:
+  group: overnight-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Get previous results
+        run: |
+          if git fetch --depth 1 origin scan-results:scan-results; then
+            git worktree add results scan-results
+          else
+            git worktree add --orphan -b scan-results results
+          fi
+
+      - name: Scan the watchlist
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: python scripts/overnight_scan.py results
+
+      - name: Save results
+        working-directory: results
+        run: |
+          git config user.name "ezintel-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Scan results $(date -u +'%Y-%m-%d %H:%M UTC')" || exit 0
+          git push origin scan-results

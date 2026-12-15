@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from ezintel import checks
-from ezintel import access, autoscan
+from ezintel import access, autoscan, overnight
 from ezintel import games as games_db
 from ezintel import guides
 from ezintel.alerts import send_alert
@@ -182,6 +182,16 @@ def show_previews(sites: list[tuple], warm: bool = True, intro: str = "", zoom: 
                 st.caption(label)
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def load_overnight():
+    return overnight.load_latest()
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def load_overnight_history():
+    return overnight.load_history()
+
+
 def show_guide(text: str, expanded: bool = False):
     with st.expander(guides.TITLE, icon=":material/help:", expanded=expanded):
         st.markdown(text)
@@ -275,6 +285,48 @@ if st.session_state.get("unlocked"):
             st.download_button("Download auto-scan report (CSV)", df.to_csv(index=False).encode("utf-8"),
                                "ezintel_autoscan.csv", "text/csv", icon=":material/download:", on_click="ignore")
             st.caption("Open the matching tab below for full details on any result.")
+
+    with st.container(border=True):
+        st.subheader(":material/bedtime: Overnight scans")
+        st.caption("GitHub runs the full auto-scan every 3 hours, day and night, even when your computer is off. "
+                   "Check here in the morning. The companies come from `watchlist.txt` in the GitHub repo.")
+        latest = load_overnight()
+        if not latest:
+            st.info("No overnight results yet. The first scheduled scan will appear here after it runs. "
+                    f"You can also start one now: [open GitHub Actions]({overnight.ACTIONS_URL}) and click "
+                    "**Run workflow**.", icon=":material/schedule:")
+        else:
+            from zoneinfo import ZoneInfo
+
+            ran = pd.Timestamp(latest["ran_at"])
+            local = ran.tz_convert(ZoneInfo("Australia/Sydney"))
+            ago = pd.Timestamp.now(tz="UTC") - ran
+            hours = int(ago.total_seconds() // 3600)
+            mins = int(ago.total_seconds() % 3600 // 60)
+            rows = latest.get("rows", [])
+            n_red = sum(r["Level"] == "high" for r in rows)
+            n_yellow = sum(r["Level"] == "med" for r in rows)
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Last scan", f"{local:%a %d %b, %-I:%M %p}", f"{hours}h {mins}m ago", delta_color="off")
+            c2.metric(f"{dot('high')} results", n_red)
+            c3.metric(f"{dot('med')} results", n_yellow)
+            if hours >= 7:
+                st.warning("The last scan was a while ago. GitHub may have paused the schedule. "
+                           f"[Check GitHub Actions]({overnight.ACTIONS_URL}).", icon=":material/warning:")
+            if rows:
+                df = pd.DataFrame([{k: r[k] for k in ("Level", "Company", "Check", "Result")} for r in rows])
+                rank = {"high": 0, "med": 1, "low": 2, "ok": 3}
+                df = df.sort_values("Level", key=lambda c: c.map(rank), kind="stable")
+                styled, order = dot_table(df)
+                st.dataframe(styled, column_order=order, hide_index=True, width="stretch")
+                legend()
+            history = load_overnight_history()
+            if len(history) > 1:
+                trend = pd.DataFrame([{"Scan time": pd.Timestamp(h["ran_at"]).tz_convert(ZoneInfo("Australia/Sydney")),
+                                       "Red": h["red"], "Yellow": h["yellow"]} for h in history[-56:]])
+                st.caption("Red and yellow results over the last week of scans")
+                st.line_chart(trend.set_index("Scan time"), color=["#D93025", "#D4A000"])
+            st.caption(f"Times are Sydney time. [Run a scan now or pause the schedule on GitHub]({overnight.ACTIONS_URL}).")
 
 # ==============================================================================
 # MODE 1: COMPANY MODE (5 TABS)

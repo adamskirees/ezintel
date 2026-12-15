@@ -41,6 +41,17 @@ EZINTEL_ACCESS_CODES = ["a-long-code-only-you-know", "another-code-for-a-friend"
 ```
 Give each person their own code. Delete a code to remove that person's access. Without any codes, the feature stays off.
 
+## Overnight scans (24/7, while your computer is off)
+`.github/workflows/overnight-scan.yml` runs the full auto-scan on GitHub every 3 hours, on the companies in
+`watchlist.txt`. Results are saved to the `scan-results` branch, and the app shows them under **Owner tools →
+Overnight scans** (Sydney time), with a red/yellow trend chart. New red results also go to `ALERT_WEBHOOK_URL`
+if you add it as a GitHub secret (repo **Settings → Secrets and variables → Actions**).
+
+- Change the companies: edit `watchlist.txt` on GitHub.
+- Run one now: **Actions → Overnight scan → Run workflow**.
+- Pause it: **Actions → Overnight scan → ⋯ → Disable workflow**.
+- GitHub pauses schedules in repos with no activity for 60 days; re-enable it in Actions if that happens.
+
 ## Deploy on Streamlit Community Cloud
 1. Go to https://share.streamlit.io and sign in with GitHub.
 2. **Create app** → pick this repo, branch `main`, file `app.py`.

@@ -1,0 +1,6 @@
+# Websites the overnight scan checks, one per line. Edit this file on GitHub to change them.
+# Only list sites you own or are allowed to check.
+auspost.com.au
+woolworths.com.au
+bunnings.com.au
+bondscouriers.com.au
