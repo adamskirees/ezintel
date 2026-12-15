@@ -6,7 +6,7 @@ import streamlit as st
 from ezintel import checks
 from ezintel import guides
 from ezintel.alerts import send_alert
-from ezintel.theme import apply_style, dot, dot_table, footer, header, legend, preview_grid
+from ezintel.theme import apply_style, dot, dot_table, footer, header, legend
 from ezintel.storage import record_scan, recent_scans
 
 # 1. PAGE SETUP & BRANDING (styling lives in ezintel/theme.py)
@@ -71,16 +71,39 @@ def plain_english_alert(level, title, what_happened, easy_fix=""):
 
 
 def show_previews(sites: list[tuple], warm: bool = True, intro: str = ""):
-    """sites: (domain, url, label[, level]). Hovering a chip shows a screenshot of the site."""
+    """sites: (domain, url, label[, level]). Shows a picture card for each website.
+
+    The pictures are taken by a screenshot service and downloaded by the server,
+    so the visitor's browser never loads the site itself. `warm` is kept for
+    compatibility and ignored.
+    """
     if not sites:
         return
-    if warm:
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            list(pool.map(lambda x: checks.warm_screenshot(x[1]), sites))
-    st.markdown("**Website previews.** " + (intro or "Hover over a site to see a picture of it. "
-                "The picture is taken by a screenshot service, so you never visit the site itself."))
-    preview_grid([{"domain": x[0], "url": x[1], "verdict": x[2], "level": x[3] if len(x) > 3 else "low",
-                   "shot": checks.screenshot_url(x[1])} for x in sites])
+    st.markdown("**Website previews.** " + (intro or "What each site looks like right now. Pictures are taken "
+                "by a screenshot service, so you never visit the site yourself. Hover a picture and click "
+                ":material/fullscreen: to make it bigger."))
+    with st.spinner(f"Taking pictures of {len(sites)} website(s). This can take up to 30 seconds..."):
+        shots = checks.fetch_screenshots([x[1] for x in sites])
+    per_row = 4
+    for i in range(0, len(sites), per_row):
+        cols = st.columns(per_row)
+        for col, x in zip(cols, sites[i:i + per_row]):
+            domain, url, label = x[0], x[1], x[2]
+            level = x[3] if len(x) > 3 else "low"
+            with col.container(border=True):
+                img = shots.get(url)
+                shown_ok = False
+                if img:
+                    try:
+                        st.image(img, width="stretch")
+                        shown_ok = True
+                    except Exception:
+                        pass  # a broken picture shouldn't break the page
+                if not shown_ok:
+                    st.caption(":material/image_not_supported: No picture available. The site may be "
+                               "blocking screenshots, or have nothing to show.")
+                st.markdown(f"{dot(level)} [{domain}]({url})")
+                st.caption(label)
 
 
 def show_guide(text: str, expanded: bool = False):
@@ -182,12 +205,12 @@ if company_mode:
             st.dataframe(styled, column_order=order, width="stretch", hide_index=True)
             legend(("high", "med", "ok"))
             # Previews for the risky ones (capped, so we don't ask for hundreds of pictures).
-            risky = shown[shown["Level"] != "ok"].head(24)
+            risky = shown[shown["Level"] != "ok"].head(12)
             show_previews([(r["Subdomain"], f"https://{r['Subdomain']}", r["Company"], r["Level"])
                            for _, r in risky.iterrows()],
                           warm=st.session_state.pop("backdoor_warm", False),
-                          intro="Hover over a subdomain to see a picture of it (up to 24 at a time). "
-                                "Many internal sites won't load for the screenshot service, which is a good sign.")
+                          intro="What the first 12 flagged subdomains look like. Many internal sites won't "
+                                "load for the screenshot service, which is a good sign.")
             csv = df.to_csv(index=False).encode("utf-8")
             st.download_button("Download report (CSV)", csv, "ezintel_backdoor_report.csv", "text/csv",
                                icon=":material/download:", on_click="ignore")
@@ -383,8 +406,8 @@ else:
                 if result.extra.get("ip"):
                     worst = next((f.level for f in result.findings if f.level != "ok"), "ok")
                     show_previews([(result.target, f"https://{result.target}", "Peek safely without opening it", worst)],
-                                  intro="Hover to see what this site looks like. The picture is taken by a "
-                                        "screenshot service, so you don't have to open the site yourself.")
+                                  intro="What this site looks like, so you don't have to open it yourself. The "
+                                        "picture is taken by a screenshot service.")
 
     # --- GAMER TAB 2: PERSONAL EMAIL LEAK CHECK ---
     with g_tab2:
@@ -428,7 +451,7 @@ else:
                 else:
                     st.error(f"**{game}:** not responding or very slow", icon=":material/error:")
             show_previews([(game, url, "See the site right now", game_level[game]) for game, url in games.items()],
-                          intro="Hover over a game to see its website right now. Handy for spotting a "
+                          intro="Each game's website right now. Handy for spotting a "
                                 "\"down for maintenance\" notice.")
 
 footer()

@@ -15,7 +15,7 @@ brute-forces or attacks a site. Only scan sites you own or are allowed to check.
 
 **🧑 Normal / Gamer Mode** — sketchy link checker (domain age + scam bait words), personal email leak check, game server status lights.
 
-Every tab that finds websites shows hover previews: a screenshot from WordPress mShots, so you never load a risky site yourself.
+Every tab that finds websites shows picture cards of them. The server downloads a screenshot from WordPress mShots (or thum.io as a backup), so your browser never loads a risky site.
 
 The sidebar shows recent scans and high-risk alerts. Email addresses are masked in history.
 

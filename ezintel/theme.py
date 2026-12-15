@@ -75,19 +75,6 @@ CSS = """
   [data-testid="stAlert"] {border-radius:8px;}
   [data-testid="stSidebar"] {background:#F5F8FC; border-right:1px solid #DCE3EC;}
 
-  .ez-peek-grid {display:flex; flex-wrap:wrap; gap:0.5rem; margin:0.4rem 0 1rem;}
-  .ez-peek {position:relative; padding:0.45rem 0.75rem; border:1px solid #DCE3EC; border-radius:8px;
-            background:#F5F8FC; font-size:0.85rem; cursor:default;}
-  .ez-peek a {font-weight:600; color:#1F4E8C; text-decoration:none;}
-  .ez-peek .ez-verdict {display:block; color:#5A6B82; font-size:0.75rem;}
-  .ez-peek .ez-shot {display:none; position:absolute; z-index:9999; top:100%; left:0; margin-top:6px;
-                     width:480px; background:#FFFFFF; border:1px solid #CBD9EC; border-radius:8px;
-                     box-shadow:0 10px 30px rgba(20,36,59,0.25); padding:6px;}
-  .ez-peek .ez-shot img {width:100%; border-radius:4px; display:block; min-height:120px; background:#F3F6FA;}
-  .ez-peek .ez-shot small {display:block; color:#5A6B82; margin-top:4px; font-size:0.7rem;}
-  .ez-peek:hover .ez-shot {display:block;}
-  [data-testid="stMarkdownContainer"]:has(.ez-peek-grid), [data-testid="stElementContainer"]:has(.ez-peek-grid),
-  [data-baseweb="tab-panel"] {overflow:visible !important;}
   .ez-footer {margin-top:2.5rem; padding-top:1rem; border-top:1px solid #DCE3EC;
               font-size:0.8rem; color:#5A6B82; line-height:1.5;}
   .ez-footer b {color:#14243B;}
@@ -127,35 +114,13 @@ def header(mode_label: str) -> None:
     )
 
 
-def preview_grid(items: list[dict]) -> None:
-    """Chips for each site; hovering one shows a screenshot of the page.
-
-    items: dicts with domain, url, verdict, shot (screenshot image URL).
-    """
-    from html import escape
-
-    chips = []
-    for it in items:
-        url = it["url"] if it["url"].startswith(("http://", "https://")) else "https://" + it["domain"]
-        chips.append(
-            f'<div class="ez-peek">'
-            f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer nofollow">{escape(it["domain"])}</a>'
-            f'<span class="ez-verdict">{dot_html(it.get("level", "low"))} {escape(it["verdict"])}</span>'
-            f'<div class="ez-shot"><img src="{escape(it["shot"], quote=True)}" loading="lazy" '
-            f'referrerpolicy="no-referrer" alt="Screenshot of {escape(it["domain"], quote=True)}">'
-            f'<small>Screenshot by WordPress mShots. If you see a loading picture, hover again in a few seconds.</small></div>'
-            f'</div>'
-        )
-    st.markdown('<div class="ez-peek-grid">' + "".join(chips) + "</div>", unsafe_allow_html=True)
-
-
 def footer() -> None:
     st.markdown(_flat(
         f"""
         <div class="ez-footer">
           <b>About EZIntel.</b> EZIntel is an independent tool that reviews a website's public security posture
           using passive methods: public certificate transparency logs (crt.sh), DNS and WHOIS records,
-          the XposedOrNot breach database, a single standard page visit, and website previews from WordPress mShots. It does not probe, test
+          the XposedOrNot breach database, a single standard page visit, and website pictures from WordPress mShots and thum.io. It does not probe, test
           or attempt to access any system.<br>
           <b>Disclaimer.</b> Results are automated and indicative only. They are not a penetration test,
           audit or security certification, and should be confirmed by a qualified professional before action

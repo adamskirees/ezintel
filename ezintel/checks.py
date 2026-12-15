@@ -636,9 +636,50 @@ def screenshot_url(url: str, width: int = 800) -> str:
     return f"https://s.wordpress.com/mshots/v1/{quote(url, safe='')}?w={width}&h=600"
 
 
-def warm_screenshot(url: str) -> None:
-    """Ask the service to start taking the screenshot now, so it's ready when someone hovers."""
-    try:
-        _session().get(screenshot_url(url), timeout=8)
-    except requests.RequestException:
-        pass
+_SHOT_CACHE: dict[str, tuple[float, bytes | None]] = {}
+_SHOT_TTL = 3600
+
+
+def _looks_like_real_shot(r: requests.Response) -> bool:
+    ctype = r.headers.get("content-type", "")
+    # mShots answers with a small "generating" GIF until the picture is ready.
+    return r.ok and ctype.startswith("image/") and "gif" not in ctype and len(r.content) > 4000
+
+
+def fetch_screenshot(url: str, tries: int = 6, wait: float = 3.0) -> bytes | None:
+    """Get a screenshot of url as image bytes, fetched by the server.
+
+    The visitor's browser only ever sees the picture, never the site. Tries WordPress
+    mShots (waiting while it renders), then thum.io. Results are cached for an hour.
+    """
+    now = time.time()
+    hit = _SHOT_CACHE.get(url)
+    if hit and now - hit[0] < _SHOT_TTL:
+        return hit[1]
+
+    s = _session()
+    img = None
+    for attempt in range(tries):
+        try:
+            r = s.get(screenshot_url(url), timeout=15)
+            if _looks_like_real_shot(r):
+                img = r.content
+                break
+        except requests.RequestException:
+            pass
+        if attempt < tries - 1:
+            time.sleep(wait)
+    if img is None:
+        try:
+            r = s.get(f"https://image.thum.io/get/width/800/crop/600/noanimate/{url}", timeout=25)
+            if _looks_like_real_shot(r):
+                img = r.content
+        except requests.RequestException:
+            pass
+    _SHOT_CACHE[url] = (now, img)
+    return img
+
+
+def fetch_screenshots(urls: list[str]) -> dict[str, bytes | None]:
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        return dict(zip(urls, pool.map(fetch_screenshot, urls)))
