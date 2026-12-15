@@ -277,6 +277,11 @@ def load_overnight():
     return overnight.load_latest()
 
 
+@st.cache_data(ttl=120, show_spinner=False)
+def overnight_state():
+    return overnight.schedule_on()
+
+
 @st.cache_data(ttl=300, show_spinner=False)
 def load_overnight_history():
     return overnight.load_history()
@@ -326,6 +331,24 @@ with st.sidebar:
     st.divider()
     st.subheader("Owner tools")
     if st.session_state.get("unlocked"):
+        # --- 24/7 overnight scans: a real on/off switch for the GitHub schedule ---
+        state = overnight_state()
+        if overnight.can_switch() and state is not None:
+            want = st.toggle("24/7 scans", value=state,
+                             help="Turns the every-3-hours GitHub scans on or off, even when the app is closed.")
+            if want != state:
+                worked, msg = overnight.set_schedule(want)
+                overnight_state.clear()
+                (st.success if worked else st.error)(msg)
+                if worked:
+                    st.rerun()
+        else:
+            label = {True: "on", False: "off", None: "unknown"}[state]
+            st.toggle("24/7 scans", value=bool(state), disabled=True,
+                      help="Add GITHUB_TOKEN to the app's Secrets to use this switch (see README).")
+            st.caption(f"24/7 scans are **{label}**. To use this switch, the app needs a GitHub key "
+                       f"(see the steps in the README). Until then, [turn it on or off on GitHub]"
+                       f"({overnight.ACTIONS_URL}) with the **⋯** button.")
         st.toggle("Show auto-scan panels", key="show_autoscan",
                   help="Shows Full auto-scan and Overnight scans at the top of the page. Turn off to save space.")
         st.caption("Unlocked. " + ("The panels are at the top of the page." if st.session_state.get("show_autoscan")
