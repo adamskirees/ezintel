@@ -18,7 +18,7 @@ ROUNDS = 600_000
 
 # Each entry: (salt hex, hash hex). Codes are compared ignoring case and extra spaces.
 OWNER_CODE_HASHES: list[tuple[str, str]] = [
-    ("b18ac74494e3ba3eb62ac5150f8a83ea", "a1636da3b7b072a7fce6e538a769523f4efc552633337bd3795cfbfc7c46afd8"),  # Adam's owner code (added 2026-12-15)
+    ("2d3636879328765ad4ddb7709512f480", "fc87a69821e0ac266e4a901ee6d14cb77d2197952ebc436034b98910cc844fcc"),  # Adam's owner code (changed 2026-12-16)
 ]
 
 
