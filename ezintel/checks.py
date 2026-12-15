@@ -254,8 +254,16 @@ def rate_subdomain(name: str) -> str:
 def find_subdomains(domain: str, limit: int = 500) -> list[dict]:
     """Read crt.sh's public certificate log for *.domain."""
     url = f"https://crt.sh/?q={quote('%.' + domain)}&output=json"
-    r = _session().get(url, timeout=30)
-    r.raise_for_status()
+    # crt.sh is free and often busy, so try a few times before giving up.
+    for attempt in range(3):
+        try:
+            r = _session().get(url, timeout=45)
+            r.raise_for_status()
+            break
+        except requests.RequestException:
+            if attempt == 2:
+                raise
+            time.sleep(5 * (attempt + 1))
     rows, seen = [], set()
     for entry in sorted(r.json(), key=lambda x: x.get("entry_timestamp") or "", reverse=True):
         for name in (entry.get("name_value") or "").split("\n"):
