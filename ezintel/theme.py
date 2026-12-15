@@ -1,0 +1,86 @@
+"""Look and feel: page styling, branded header and footer."""
+
+import streamlit as st
+
+VERSION = "1.1"
+
+LOGO_SVG = """
+<svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M20 3 L34 8 V19 C34 28 28 34.5 20 37 C12 34.5 6 28 6 19 V8 Z" fill="#1F4E8C"/>
+  <path d="M20 7 L30.5 10.8 V19.2 C30.5 26 26.2 31 20 33.2 Z" fill="#2E6FBF"/>
+  <path d="M14 20.5 L18.3 24.8 L26.5 15.8" fill="none" stroke="#FFFFFF" stroke-width="3"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+"""
+
+CSS = """
+<style>
+  #MainMenu, footer, [data-testid="stToolbar"] {visibility: hidden;}
+  .block-container {padding-top: 1.6rem; max-width: 1200px;}
+
+  .ez-header {display:flex; align-items:center; justify-content:space-between; gap:1rem;
+              padding: 0.9rem 1.2rem; border:1px solid #DCE3EC; border-radius:10px;
+              background: linear-gradient(90deg, #F5F8FC 0%, #FFFFFF 100%); margin-bottom: 1rem;}
+  .ez-brand {display:flex; align-items:center; gap:0.8rem;}
+  .ez-name {font-size:1.55rem; font-weight:700; color:#14243B; letter-spacing:-0.01em; line-height:1.1;}
+  .ez-tag {font-size:0.9rem; color:#5A6B82; margin-top:2px;}
+  .ez-pills {display:flex; gap:0.4rem; flex-wrap:wrap;}
+  .ez-pill {font-size:0.75rem; font-weight:600; padding:0.25rem 0.6rem; border-radius:999px;
+            background:#E8EFF8; color:#1F4E8C; border:1px solid #CBD9EC; white-space:nowrap;}
+
+  h2 {font-weight:650 !important; color:#14243B; letter-spacing:-0.01em;}
+  [data-baseweb="tab-list"] {gap: 0.25rem; border-bottom:1px solid #DCE3EC;}
+  [data-baseweb="tab"] {font-weight:600; padding: 0.4rem 0.9rem;}
+  [data-testid="stMetric"] {background:#F5F8FC; border:1px solid #DCE3EC; border-radius:8px; padding:0.6rem 0.8rem;}
+  [data-testid="stAlert"] {border-radius:8px;}
+  [data-testid="stSidebar"] {background:#F5F8FC; border-right:1px solid #DCE3EC;}
+
+  .ez-footer {margin-top:2.5rem; padding-top:1rem; border-top:1px solid #DCE3EC;
+              font-size:0.8rem; color:#5A6B82; line-height:1.5;}
+  .ez-footer b {color:#14243B;}
+</style>
+"""
+
+
+def apply_style() -> None:
+    st.markdown(CSS, unsafe_allow_html=True)
+
+
+def header(mode_label: str) -> None:
+    st.markdown(
+        f"""
+        <div class="ez-header">
+          <div class="ez-brand">
+            {LOGO_SVG}
+            <div>
+              <div class="ez-name">EZIntel</div>
+              <div class="ez-tag">Passive threat intelligence for Australian organisations</div>
+            </div>
+          </div>
+          <div class="ez-pills">
+            <span class="ez-pill">{mode_label}</span>
+            <span class="ez-pill">Passive checks only</span>
+            <span class="ez-pill">Public data sources</span>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def footer() -> None:
+    st.markdown(
+        f"""
+        <div class="ez-footer">
+          <b>About EZIntel.</b> EZIntel is an independent tool that reviews a website's public security posture
+          using passive methods: public certificate transparency logs (crt.sh), DNS and WHOIS records,
+          the XposedOrNot breach database, and a single standard page visit. It does not probe, test
+          or attempt to access any system.<br>
+          <b>Disclaimer.</b> Results are automated and indicative only. They are not a penetration test,
+          audit or security certification, and should be confirmed by a qualified professional before action
+          is taken. Only check domains you own or are authorised to assess.<br>
+          EZIntel v{VERSION}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )

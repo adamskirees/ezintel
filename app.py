@@ -5,29 +5,32 @@ import streamlit as st
 
 from ezintel import checks
 from ezintel.alerts import send_alert
+from ezintel.theme import apply_style, footer, header
 from ezintel.storage import record_scan, recent_scans
 
-# 1. PAGE SETUP & BRANDING
-st.set_page_config(page_title="EZIntel Threat Intelligence", page_icon="🛡️", layout="wide")
-
-st.title("🛡️ EZIntel: All-in-One Threat Intelligence")
-st.caption("100% Passive & Legal Cyber Lookout — Built for Aussie Companies, Gamers & Families.")
+# 1. PAGE SETUP & BRANDING (styling lives in ezintel/theme.py)
+st.set_page_config(page_title="EZIntel | Passive Threat Intelligence", page_icon=":material/shield:", layout="wide")
+apply_style()
+header_slot = st.empty()
 
 # 2. TOP BAR: WATCHLIST & MODE SWITCH
 col_search, col_switch = st.columns([2, 1])
 with col_search:
     custom_target = st.text_input(
-        "Quick Target Domain (or leave blank to use default Watchlist):",
+        "Target domain (leave blank to use the default watchlist)",
         placeholder="e.g., bondscouriers.com.au or roblox.com",
     )
 with col_switch:
     st.write("")
-    company_mode = st.toggle("🏢 Company Mode (Off = 🧑 Normal / Gamer Mode)", value=True)
+    company_mode = st.toggle("Company mode", value=True, help="Off switches to Personal mode: link checks, email leak checks and game status.")
 
 if company_mode:
-    st.info("🏢 **Company Mode Active:** Watchlist back-door scans, partner safety grades, leak checks & scam takedowns.")
+    st.caption("**Company mode:** exposed subdomains, supplier security grades, credential leak checks and brand impersonation monitoring.")
 else:
-    st.success("🧑 **Normal / Gamer Mode Active:** Sketchy link checks, personal email leak checks & game server status.")
+    st.caption("**Personal mode:** suspicious link checks, personal email leak checks and game service status.")
+
+with header_slot.container():
+    header("Company mode" if company_mode else "Personal mode")
 
 # Priority radar keeps the worst finding of this session at the top of the page.
 if "priority" not in st.session_state:
@@ -37,16 +40,16 @@ priority_box = st.empty()
 
 def show_priority():
     if st.session_state.priority:
-        priority_box.error(f"🚨 **FIX THIS FIRST:** {st.session_state.priority}")
+        priority_box.error(f"**Fix this first:** {st.session_state.priority}", icon=":material/priority_high:")
     else:
-        priority_box.markdown("✅ **Fix This First (Priority Radar):** All quiet right now! Run a scan in any tab to rank top risks.")
+        priority_box.info("**Priority radar:** no open issues. Run a check in any tab and the most urgent risk will appear here.", icon=":material/radar:")
 
 
 def raise_priority(message: str, alert_body: str = ""):
     st.session_state.priority = message
     show_priority()
     if send_alert(message, alert_body or message):
-        st.toast("📣 Alert sent to your team channel.")
+        st.toast("Alert sent to your team channel.", icon=":material/notifications:")
 
 
 show_priority()
@@ -56,13 +59,13 @@ st.divider()
 # --- HELPER: PLAIN-ENGLISH TRANSLATOR ---
 def plain_english_alert(level, title, what_happened, easy_fix=""):
     if level == "high":
-        st.error(f"🚨 **{title}**\n\n* **What happened:** {what_happened}\n* **Easy Fix:** {easy_fix}")
+        st.error(f"**{title}**\n\n* **What we found:** {what_happened}\n* **Recommended fix:** {easy_fix}", icon=":material/error:")
     elif level == "med":
-        st.warning(f"⚠️ **{title}**\n\n* **What happened:** {what_happened}\n* **Easy Fix:** {easy_fix}")
+        st.warning(f"**{title}**\n\n* **What we found:** {what_happened}\n* **Recommended fix:** {easy_fix}", icon=":material/warning:")
     elif level == "low":
-        st.info(f"ℹ️ **{title}**\n\n* **What happened:** {what_happened}\n* **Easy Fix:** {easy_fix}")
+        st.info(f"**{title}**\n\n* **What we found:** {what_happened}\n* **Recommended fix:** {easy_fix}", icon=":material/info:")
     else:
-        st.success(f"✅ **{title}**\n\n* **Status:** {what_happened}")
+        st.success(f"**{title}**\n\n* **Status:** {what_happened}", icon=":material/check_circle:")
 
 
 def show_findings(findings):
@@ -75,7 +78,7 @@ COMPANY_WATCHLIST = [checks.clean_domain(custom_target)] if custom_target.strip(
 
 # --- SIDEBAR: PAST FINDINGS (public summary of what EZIntel has been doing) ---
 with st.sidebar:
-    st.header("📊 Recent Activity")
+    st.subheader("Recent activity")
     history = recent_scans(100)
     if history:
         hdf = pd.DataFrame(history)
@@ -85,7 +88,7 @@ with st.sidebar:
         st.dataframe(
             hdf[["ts", "kind", "target", "grade", "high", "med"]].rename(
                 columns={"ts": "When (UTC)", "kind": "Check", "target": "Target", "grade": "Grade",
-                         "high": "🔴", "med": "🟡"}),
+                         "high": "High", "med": "Medium"}),
             hide_index=True, width="stretch",
         )
     else:
@@ -98,19 +101,19 @@ with st.sidebar:
 # ==============================================================================
 if company_mode:
     tab1, tab2, tab3, tab4 = st.tabs([
-        "🚪 Back-Door Finder",
-        "🚚 Supplier Watchdog",
-        "🔑 Lost Key Alarm",
-        "🔨 Scam-Smasher",
+        ":material/travel_explore: Back-Door Finder",
+        ":material/local_shipping: Supplier Watchdog",
+        ":material/key: Lost Key Alarm",
+        ":material/gpp_bad: Scam-Smasher",
     ])
 
     # --- TAB 1: BACK-DOOR FINDER ---
     with tab1:
-        st.header("🚪 Back-Door Finder (Test-Server Spotter)")
-        st.write("Reads public certificate logs (crt.sh) to spot forgotten admin, login and test sites.")
+        st.header("Back-Door Finder")
+        st.caption("Finds exposed admin, login and test subdomains listed in public certificate transparency logs.")
         st.write("**Watchlist:**", ", ".join(COMPANY_WATCHLIST))
 
-        if st.button("🚀 Scan Public Certificate Logs"):
+        if st.button("Scan certificate logs", type="primary", icon=":material/search:"):
             all_results = []
             for domain in COMPANY_WATCHLIST:
                 with st.spinner(f"Reading public certificate log for {domain}..."):
@@ -142,22 +145,22 @@ if company_mode:
                 else:
                     plain_english_alert("ok", "No High-Risk Subdomains Flagged", "Public certificate records look clean!")
 
-                badge_filter = st.multiselect("Show:", ["🔴 High Risk", "🟡 Medium Risk", "🟢 Normal"],
+                badge_filter = st.multiselect("Show", ["🔴 High Risk", "🟡 Medium Risk", "🟢 Normal"],
                                               default=["🔴 High Risk", "🟡 Medium Risk"])
                 shown = df[df["Risk Badge"].isin(badge_filter)] if badge_filter else df
                 st.dataframe(shown, width="stretch", hide_index=True)
                 csv = df.to_csv(index=False).encode("utf-8")
-                st.download_button("📥 Download Evidence Report (CSV)", csv, "ezintel_backdoor_report.csv", "text/csv")
+                st.download_button("Download report (CSV)", csv, "ezintel_backdoor_report.csv", "text/csv", icon=":material/download:")
 
     # --- TAB 2: SUPPLIER WATCHDOG ---
     with tab2:
-        st.header("🚚 Supplier Watchdog & Safety Grade Checker")
-        st.write("Checks the padlock certificate, safety headers, HTTPS redirect and email anti-spoofing records.")
-        partner_domain = st.text_input("Check a Partner / Delivery Company Website:",
+        st.header("Supplier Watchdog")
+        st.caption("Grades a website A to F on its certificate, HTTPS configuration, security headers and email anti-spoofing records.")
+        partner_domain = st.text_input("Website to assess",
                                        COMPANY_WATCHLIST[0] if custom_target.strip() else "bondscouriers.com.au")
         include_subs = st.checkbox("Also check public certificate logs for risky subdomains", value=False)
 
-        if st.button("🏅 Run Padlock & Safety Grade Check"):
+        if st.button("Run security grade", type="primary", icon=":material/verified_user:"):
             clean = checks.clean_domain(partner_domain)
             with st.spinner(f"Checking {clean}..."):
                 result = checks.scan_website(clean, include_subdomains=include_subs)
@@ -165,12 +168,12 @@ if company_mode:
             record_scan("Supplier Watchdog", clean, [f.to_dict() for f in result.findings], grade)
 
             colour = {"A": st.success, "B": st.success, "C": st.warning}.get(grade, st.error)
-            colour(f"### 🏆 Safety Report Card for `{clean}`: **GRADE {grade}**")
+            colour(f"### Security grade for `{clean}`: **{grade}**")
             c = result.counts
             m1, m2, m3, m4 = st.columns(4)
-            m1.metric("🔴 High", c["high"])
-            m2.metric("🟡 Medium", c["med"])
-            m3.metric("🔵 Low", c["low"])
+            m1.metric("High", c["high"])
+            m2.metric("Medium", c["med"])
+            m3.metric("Low", c["low"])
             m4.metric("Response", f"{result.extra.get('response_ms', '-')} ms")
 
             if c["high"]:
@@ -181,19 +184,20 @@ if company_mode:
 
             if grade == "A":
                 st.markdown("---")
-                st.subheader("🛡️ Trust Badge Earned!")
-                st.code(f"[ 🛡️ EZIntel Passive Check — Grade A ({pd.Timestamp.now():%b %Y}) ]", language="text")
+                st.subheader("Shareable result")
+                st.code(f"EZIntel passive security check: Grade A ({pd.Timestamp.now():%b %Y})", language="text")
+                st.caption("Reflects automated passive checks on the date shown. It is not a security certification.")
 
             report = pd.DataFrame([f.to_dict() for f in result.findings])
-            st.download_button("📥 Download Report Card (CSV)", report.to_csv(index=False).encode("utf-8"),
-                               f"ezintel_{clean}_report.csv", "text/csv")
+            st.download_button("Download report (CSV)", report.to_csv(index=False).encode("utf-8"), file_name=f"ezintel_{clean}_report.csv", mime="text/csv",
+                               icon=":material/download:")
 
     # --- TAB 3: LOST KEY ALARM ---
     with tab3:
-        st.header("🔑 Lost Key Alarm (Corporate Leaks)")
-        st.write("Checks the free XposedOrNot public breach database.")
-        corp_email = st.text_input("Check a Company Email Address:", "security@bondscouriers.com.au")
-        if st.button("🔎 Scan Breach Records"):
+        st.header("Lost Key Alarm")
+        st.caption("Checks whether a company email address appears in known public data breaches (XposedOrNot).")
+        corp_email = st.text_input("Company email address", "security@bondscouriers.com.au")
+        if st.button("Check breach records", type="primary", icon=":material/search:"):
             if "@" not in corp_email:
                 st.warning("Enter a full email address first.")
             else:
@@ -219,11 +223,10 @@ if company_mode:
 
     # --- TAB 4: SCAM-SMASHER ---
     with tab4:
-        st.header("🔨 Scam-Smasher (Evil-Twin Hunter & Takedown Writer)")
-        st.write("Generates lookalike spellings of each watchlist domain, checks which ones are switched on, "
-                 "then visits each live one (scripts off) to judge whether it's the brand, parked, empty or a scam.")
+        st.header("Scam-Smasher")
+        st.caption("Detects lookalike domains impersonating your brand, reviews each live one, and drafts takedown requests.")
         st.write("**Watchlist:**", ", ".join(COMPANY_WATCHLIST))
-        if st.button("🔍 Hunt for Aussie Brand Evil-Twins"):
+        if st.button("Find lookalike domains", type="primary", icon=":material/search:"):
             level_rank = {"high": 0, "med": 1, "low": 2, "ok": 3}
             flagged = []  # (level, domain, url, verdict) across all brands, for the priority banner
             for brand in COMPANY_WATCHLIST:
@@ -263,7 +266,7 @@ if company_mode:
                             x["level"], f"{x['verdict']}: {x['domain']}",
                             f"{link} (IP {x['ip']}). {details}",
                             "Check it in a safe browser. If it impersonates the brand, send the takedown report below.")
-                        st.text_area(f"📋 Takedown Report for {x['domain']}:",
+                        st.text_area(f"Takedown request for {x['domain']}",
                                      checks.takedown_report(x["domain"], x["ip"], brand)
                                      + f"Page title: {x['title'] or '(none)'}\nFindings: {details}\n",
                                      height=200, key=f"takedown_{x['domain']}")
@@ -278,7 +281,7 @@ if company_mode:
                 more = f" and {len(flagged) - 6} more" if len(flagged) > 6 else ""
                 raise_priority(
                     f"{len(flagged)} suspicious lookalike domain(s) spotted (Scam-Smasher): {links}{more}. "
-                    "⚠️ Open with care: these may be scam sites.",
+                    "Open with care: these may be malicious.",
                     "\n".join(f"- {d} ({v}): {u}" for _, d, u, v in flagged),
                 )
             else:
@@ -289,16 +292,17 @@ if company_mode:
 # ==============================================================================
 else:
     g_tab1, g_tab2, g_tab3 = st.tabs([
-        "🔨 Sketchy Link & Game Scam Checker",
-        "🔑 Was My Email Leaked?",
-        "📡 Game Server Status Lights",
+        ":material/link: Link Checker",
+        ":material/mail_lock: Email Leak Check",
+        ":material/sports_esports: Game Status",
     ])
 
     # --- GAMER TAB 1: FRIEND LINK CHECKER ---
     with g_tab1:
-        st.header("🔨 Check Any Sketchy Roblox, Discord, or Text Link")
-        sketchy = st.text_input("Paste a weird website name here:", placeholder="e.g., free-robux-claim.com")
-        if st.button("🕵️ Scan This Link Now"):
+        st.header("Link Checker")
+        st.caption("Check a suspicious link from a game, Discord or text message before you open it.")
+        sketchy = st.text_input("Website or link", placeholder="e.g., free-robux-claim.com")
+        if st.button("Check link", type="primary", icon=":material/search:"):
             if not checks.clean_domain(sketchy):
                 st.warning("Paste a website name first!")
             else:
@@ -311,9 +315,10 @@ else:
 
     # --- GAMER TAB 2: PERSONAL EMAIL LEAK CHECK ---
     with g_tab2:
-        st.header("🔑 Check If Your Email Was in a Public Data Leak")
-        personal_email = st.text_input("Enter your (or a parent's) email:", placeholder="gamer@email.com")
-        if st.button("🔎 Check Email Safety"):
+        st.header("Email Leak Check")
+        st.caption("See whether your email address appears in a known public data breach.")
+        personal_email = st.text_input("Email address", placeholder="name@example.com")
+        if st.button("Check email", type="primary", icon=":material/search:"):
             if "@" not in personal_email:
                 st.warning("Enter a full email address first.")
             else:
@@ -333,8 +338,9 @@ else:
 
     # --- GAMER TAB 3: LIVE GAME STATUS LIGHTS ---
     with g_tab3:
-        st.header("📡 Are My Games Down or Is It Just My Wi-Fi?")
-        if st.button("🟢 Check Roblox, Fortnite & Discord Now"):
+        st.header("Game Status")
+        st.caption("Is it the game or your connection? Check whether major game services are responding.")
+        if st.button("Check services", type="primary", icon=":material/wifi:"):
             games = {
                 "Roblox": "https://www.roblox.com",
                 "Fortnite (Epic Games)": "https://www.epicgames.com",
@@ -343,6 +349,8 @@ else:
             for game, url in games.items():
                 ok, ms = checks.ping(url)
                 if ok:
-                    st.success(f"🟢 **{game}:** Online & Responding ({ms} ms)")
+                    st.success(f"**{game}:** online, responded in {ms} ms", icon=":material/check_circle:")
                 else:
-                    st.error(f"🔴 **{game}:** Having Trouble / Slow!")
+                    st.error(f"**{game}:** not responding or very slow", icon=":material/error:")
+
+footer()
