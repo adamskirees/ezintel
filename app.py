@@ -39,11 +39,26 @@ if "priority" not in st.session_state:
 priority_box = st.empty()
 
 
+def _dismiss_priority():
+    st.session_state.priority = None
+    st.session_state.priority_dismissed = True
+
+
 def show_priority():
-    if st.session_state.priority:
-        priority_box.error(f"**Fix this first:** {st.session_state.priority}", icon=":material/priority_high:")
-    else:
-        priority_box.info("**Priority radar:** no open issues. Run a check in any tab and the most urgent risk will appear here.", icon=":material/radar:")
+    # Drawn into the same placeholder each time; the counter keeps button keys unique in one run.
+    st.session_state.priority_draws = st.session_state.get("priority_draws", 0) + 1
+    with priority_box.container():
+        if st.session_state.priority:
+            banner, button = st.columns([6, 1], vertical_alignment="center")
+            banner.error(f"**Fix this first:** {st.session_state.priority}", icon=":material/priority_high:")
+            button.button("It's alright", icon=":material/check:", on_click=_dismiss_priority,
+                          help="Dismiss this warning. It will come back if a new check finds something.",
+                          key=f"dismiss_priority_{st.session_state.priority_draws}", width="stretch")
+        elif st.session_state.pop("priority_dismissed", False):
+            st.success("**Dismissed.** The warning is hidden. Run a check again any time.", icon=":material/check_circle:")
+        else:
+            st.info("**Priority radar:** no open issues. Run a check in any tab and the most urgent risk will appear here.",
+                    icon=":material/radar:")
 
 
 def raise_priority(message: str, alert_body: str = ""):
