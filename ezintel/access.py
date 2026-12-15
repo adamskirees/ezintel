@@ -30,12 +30,18 @@ def _codes() -> list[str]:
 
 
 def is_configured() -> bool:
-    return bool(_codes())
+    from ezintel.owner_codes import OWNER_CODE_HASHES
+
+    return bool(_codes() or OWNER_CODE_HASHES)
 
 
 def check_code(entered: str) -> bool:
     entered = (entered or "").strip()
     if not entered:
         return False
+    from ezintel import owner_codes
+
+    if owner_codes.check(entered):
+        return True
     # Constant-time comparison, so the code can't be guessed by timing.
     return any(hmac.compare_digest(entered.encode(), c.encode()) for c in _codes())

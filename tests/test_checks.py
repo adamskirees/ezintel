@@ -133,3 +133,12 @@ def test_billing(monkeypatch):
         "customer_details": {"email": "boss@shop.com"}, "client_reference_id": "Smith_Co"})
     assert billing.verify_checkout("cs_test_abc123") == {"email": "boss@shop.com", "business": "Smith Co"}
     assert billing.verify_checkout("not-a-session") is None
+
+
+def test_owner_codes(monkeypatch):
+    from ezintel import access, owner_codes
+    monkeypatch.setattr(owner_codes, "ROUNDS", 1000)
+    monkeypatch.setattr(owner_codes, "OWNER_CODE_HASHES", [owner_codes.make_entry("Blue Kangaroo jumps  twice")])
+    assert owner_codes.check("blue kangaroo jumps twice")
+    assert access.check_code("  BLUE kangaroo jumps twice ")
+    assert not owner_codes.check("blue kangaroo")

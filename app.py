@@ -141,6 +141,8 @@ if company_mode and not st.session_state.get("biz_access"):
                         st.rerun()
                     elif billing.check_free_code(code):
                         st.session_state.update(biz_access="code", biz_name=biz_name.strip(), code_fails=0)
+                        if access.check_code(code):  # the owner's code also opens Owner tools
+                            st.session_state.unlocked = True
                         st.rerun()
                     else:
                         st.session_state.code_fails = tries + 1
