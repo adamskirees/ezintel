@@ -51,4 +51,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "Scan results $(date -u +'%Y-%m-%d %H:%M UTC')" || exit 0
+          # The app may have saved a new watchlist while we were scanning.
+          git pull --rebase origin scan-results || true
           git push origin scan-results

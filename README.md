@@ -61,16 +61,17 @@ Give each person their own code. Delete a code to remove that person's access. W
 Overnight scans** (Sydney time), with a red/yellow trend chart. New red results also go to `ALERT_WEBHOOK_URL`
 if you add it as a GitHub secret (repo **Settings → Secrets and variables → Actions**).
 
-- Change the companies: edit `watchlist.txt` on GitHub.
+- Change the companies: unlock Owner tools and edit the sidebar watchlist (saves once the GitHub key is set up), or edit `watchlist.txt` on GitHub.
 - Run one now: **Actions → Overnight scan → Run workflow**.
 - Pause it: **Actions → Overnight scan → ⋯ → Disable workflow**, or use the **24/7 scans** switch in Owner tools.
 
-**Setting up the 24/7 scans switch** (one time):
+**Setting up the GitHub key** (one time; powers the 24/7 scans switch and the saved watchlist):
 1. On GitHub, open your profile picture → **Settings → Developer settings → Personal access tokens →
    Fine-grained tokens → Generate new token**.
 2. Name it `ezintel-switch`, pick an expiry (for example 1 year), and under **Repository access** choose
    **Only select repositories → ezintel**.
-3. Under **Permissions → Repository permissions**, set **Actions** to **Read and write**. Leave everything else.
+3. Under **Permissions → Repository permissions**, set **Actions** to **Read and write** and **Contents** to
+   **Read and write** (Contents lets the sidebar watchlist save itself). Leave everything else.
 4. Click **Generate token** and copy it (it starts with `github_pat_`).
 5. In Streamlit, open your app's **⋮ menu → Settings → Secrets**, add this line, and save:
    `GITHUB_TOKEN = "github_pat_..."`

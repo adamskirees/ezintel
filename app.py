@@ -331,6 +331,21 @@ DEFAULT_WATCHLIST = ["auspost.com.au", "woolworths.com.au", "bunnings.com.au", "
 MAX_WATCHLIST = 20
 if "watchlist" not in st.session_state:
     st.session_state.watchlist = list(DEFAULT_WATCHLIST)
+# The owner gets their saved watchlist (the one the 24/7 scans use), loaded once after unlocking.
+if st.session_state.get("unlocked") and not st.session_state.get("wl_loaded"):
+    saved = overnight.load_watchlist()
+    if saved:
+        st.session_state.watchlist = saved[:20]
+    st.session_state.wl_loaded = True
+
+
+def _persist(ok_msg: str):
+    """Owner with a GitHub key: save the list for good. Everyone else: keep it for this visit."""
+    if st.session_state.get("unlocked") and overnight.can_switch():
+        worked, msg = overnight.save_watchlist(st.session_state.watchlist)
+        st.session_state.wl_msg = ("success", f"{ok_msg} {msg}") if worked else ("error", f"{ok_msg} But: {msg}")
+    else:
+        st.session_state.wl_msg = ("success", ok_msg)
 
 
 def _add_company():
@@ -347,18 +362,18 @@ def _add_company():
         st.session_state.wl_msg = ("error", f"The watchlist can hold up to {MAX_WATCHLIST} companies.")
     else:
         wl.append(d)
-        st.session_state.wl_msg = ("success", f"Added {d}.")
+        _persist(f"Added {d}.")
     st.session_state.wl_new = ""
 
 
 def _remove_company(d):
     st.session_state.watchlist = [x for x in st.session_state.watchlist if x != d]
-    st.session_state.wl_msg = ("success", f"Removed {d}.")
+    _persist(f"Removed {d}.")
 
 
 def _reset_watchlist():
     st.session_state.watchlist = list(DEFAULT_WATCHLIST)
-    st.session_state.wl_msg = ("success", "Watchlist reset to the examples.")
+    _persist("Watchlist reset to the examples.")
 
 
 def _toggle_watchlist_panel():
@@ -397,8 +412,14 @@ with st.sidebar:
                 if msg:
                     getattr(st, msg[0])(msg[1])
                 st.button("Reset to examples", on_click=_reset_watchlist, key="wl_reset", type="tertiary")
-                st.caption(f"Up to {MAX_WATCHLIST} companies. This list is for this visit; the 24/7 scans use "
-                           "`watchlist.txt` on GitHub.")
+                if st.session_state.get("unlocked") and overnight.can_switch():
+                    st.caption(f":material/cloud_done: Saved automatically and used by the 24/7 scans. "
+                               f"Up to {MAX_WATCHLIST} companies.")
+                elif st.session_state.get("unlocked"):
+                    st.caption(f"Up to {MAX_WATCHLIST} companies. Changes last for this visit only, until the "
+                               "GitHub key is added (see README). Then they save and feed the 24/7 scans.")
+                else:
+                    st.caption(f"Up to {MAX_WATCHLIST} companies, kept for this visit.")
         st.divider()
 
     st.subheader("Recent activity")

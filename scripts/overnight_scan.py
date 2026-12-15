@@ -22,8 +22,11 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 MAX_HISTORY = 1000
 
 
-def read_watchlist() -> list[str]:
-    with open(os.path.join(ROOT, "watchlist.txt")) as f:
+def read_watchlist(out_dir: str = "") -> list[str]:
+    # The list saved from the app lives next to the results; otherwise use the one in the repo.
+    saved = os.path.join(out_dir, "watchlist.txt") if out_dir else ""
+    path = saved if saved and os.path.exists(saved) else os.path.join(ROOT, "watchlist.txt")
+    with open(path) as f:
         lines = [ln.strip() for ln in f]
     return [ln for ln in lines if ln and not ln.startswith("#")][:20]
 
@@ -39,7 +42,7 @@ def main(out_dir: str) -> None:
 
     started = datetime.now(timezone.utc)
     rows = []
-    for company in read_watchlist():
+    for company in read_watchlist(out_dir):
         print(f"Scanning {company}...", flush=True)
         try:
             rows += autoscan.scan_company(company)
