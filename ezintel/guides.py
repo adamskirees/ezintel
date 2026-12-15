@@ -17,6 +17,13 @@ giant public notebook that anyone can read. EZIntel reads that notebook.
 EZIntel then **walks past each door once**, like any visitor, to see if it's still there.
 Doors that are gone or only show an error page are hidden, because they can't hurt anyone.
 
+**What's the slider for?** A big company can have hundreds of doors, and walking past each one
+takes time. The slider picks how many doors to visit for each company (20 to 100). It always
+starts with the scariest-sounding names, like *admin* or *login*.
+- **Slide left:** a quicker scan that visits fewer doors.
+- **Slide right:** a slower scan that visits more doors and might find more.
+- **Not sure?** Just leave it on 60.
+
 **What the dots mean now:**
 - :red[●] **Live login page / Live admin-style page:** the door is there and anyone on the internet can
   walk up to it. Scammers like these doors, because they can try lots of passwords, or copy the page
