@@ -19,6 +19,29 @@ st.logo(mode_icon(_mode_now), size="large")
 apply_style()
 header_slot = st.empty()
 
+
+def code_box(label: str, key: str, placeholder: str = "Enter code", help: str | None = None,
+             collapsed: bool = False) -> str:
+    """A code box shown as dots, with an eye button to show or hide what's typed.
+
+    It's a plain text box (dots come from CSS) so browsers don't offer to make up a password.
+    """
+    show_key = f"{key}_show"
+    box, eye = st.columns([5, 1], vertical_alignment="bottom", gap="small")
+    code = box.text_input(label, key=key, placeholder=placeholder, autocomplete="off", help=help,
+                          label_visibility="collapsed" if collapsed else "visible")
+    showing = st.session_state.get(show_key, False)
+    if eye.button("", key=f"{key}_eye", icon=":material/visibility_off:" if showing else ":material/visibility:",
+                  help="Hide the code" if showing else "Show the code", width="stretch"):
+        st.session_state[show_key] = not showing
+        st.rerun()
+    if showing:
+        st.markdown(f"<style>.st-key-{key} input {{-webkit-text-security: none !important;}}</style>",
+                    unsafe_allow_html=True)
+    return code
+
+
+
 # 1b. BACK FROM STRIPE: Stripe sends paying customers back with ?checkout_session=cs_...
 if "checkout_session" in st.query_params:
     paid = billing.verify_checkout(st.query_params["checkout_session"])
@@ -134,11 +157,9 @@ if company_mode and not st.session_state.get("biz_access"):
         with st.container(border=True):
             st.markdown("**Have a code?**")
             st.caption("A free-access code, or the subscriber code you got after paying.")
-            with st.form("free_code", border=False):
-                # Plain text box (dots added by CSS), so browsers don't offer to make up a password here.
-                code = st.text_input("Code", label_visibility="collapsed", placeholder="Enter code",
-                                     autocomplete="off", key="gate_code")
-                if st.form_submit_button("Apply code", width="stretch"):
+            if True:
+                code = code_box("Code", "gate_code", collapsed=True)
+                if st.button("Apply code", width="stretch"):
                     tries = st.session_state.get("code_fails", 0)
                     if tries >= 5:
                         st.error("Too many wrong tries. Reload the page to try again.")
@@ -367,10 +388,10 @@ with st.sidebar:
         st.caption(":material/lock: Auto-scan is switched off. To turn it on, add `EZINTEL_ACCESS_CODES` "
                    "to the app's Secrets (see the README).")
     else:
-        with st.form("unlock", border=False):
-            code = st.text_input("Access code", autocomplete="off", key="owner_code",
-                                 help="Only people given a code by the owner can run the auto-scan.")
-            if st.form_submit_button("Unlock", icon=":material/key:", width="stretch"):
+        if True:
+            code = code_box("Access code", "owner_code",
+                            help="Only people given a code by the owner can run the auto-scan.")
+            if st.button("Unlock", icon=":material/key:", width="stretch"):
                 fails = st.session_state.get("unlock_fails", 0)
                 if fails >= 5:
                     st.error("Too many wrong tries. Reload the page to try again.")
