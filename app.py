@@ -127,7 +127,9 @@ if company_mode and not st.session_state.get("biz_access"):
             st.markdown("**Have a code?**")
             st.caption("A free-access code, or the subscriber code you got after paying.")
             with st.form("free_code", border=False):
-                code = st.text_input("Code", type="password", label_visibility="collapsed", placeholder="Enter code")
+                # Plain text box (dots added by CSS), so browsers don't offer to make up a password here.
+                code = st.text_input("Code", label_visibility="collapsed", placeholder="Enter code",
+                                     autocomplete="off", key="gate_code")
                 if st.form_submit_button("Apply code", width="stretch"):
                     tries = st.session_state.get("code_fails", 0)
                     if tries >= 5:
@@ -332,7 +334,7 @@ with st.sidebar:
                    "to the app's Secrets (see the README).")
     else:
         with st.form("unlock", border=False):
-            code = st.text_input("Access code", type="password",
+            code = st.text_input("Access code", autocomplete="off", key="owner_code",
                                  help="Only people given a code by the owner can run the auto-scan.")
             if st.form_submit_button("Unlock", icon=":material/key:", width="stretch"):
                 fails = st.session_state.get("unlock_fails", 0)

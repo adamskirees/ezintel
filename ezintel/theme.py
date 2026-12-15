@@ -75,6 +75,7 @@ CSS = """
   [data-testid="stAlert"] {border-radius:8px;}
   [data-testid="stSidebar"] {background:#F5F8FC; border-right:1px solid #DCE3EC;}
 
+  .st-key-gate_code input, .st-key-owner_code input {-webkit-text-security: disc; text-security: disc;}
   .ez-footer {margin-top:2.5rem; padding-top:1rem; border-top:1px solid #DCE3EC;
               font-size:0.8rem; color:#5A6B82; line-height:1.5;}
   .ez-footer b {color:#14243B;}
