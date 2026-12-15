@@ -91,3 +91,13 @@ def test_inspect_unrelated(monkeypatch):
 def test_screenshot_url():
     u = checks.screenshot_url("https://ausp0st.com.au/login?x=1")
     assert u.startswith("https://s.wordpress.com/mshots/v1/https%3A%2F%2Fausp0st.com.au%2Flogin%3Fx%3D1")
+
+
+def test_find_game():
+    from ezintel.games import find_game
+    assert find_game("minecraft")[0][0] == "Minecraft"
+    assert find_game("CoD")[0][0] == "Call of Duty"
+    assert find_game("valorant")[0][1] == "https://playvalorant.com"
+    assert find_game("minecraf")[0][0] == "Minecraft"
+    assert find_game("https://www.example-game.com/play")[0] == ("www.example-game.com", "https://www.example-game.com")
+    assert find_game("zzzzqqq") == (None, [])

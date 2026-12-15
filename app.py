@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from ezintel import checks
+from ezintel import games as games_db
 from ezintel import guides
 from ezintel.alerts import send_alert
 from ezintel.theme import apply_style, dot, dot_table, footer, header, legend
@@ -526,23 +527,46 @@ else:
     # --- GAMER TAB 3: LIVE GAME STATUS LIGHTS ---
     with g_tab3:
         st.header("Game Status")
-        st.caption("Is it the game or your connection? Check whether major game services are responding.")
-        if st.button("Check services", type="primary", icon=":material/wifi:"):
-            games = {
-                "Roblox": "https://www.roblox.com",
-                "Fortnite (Epic Games)": "https://www.epicgames.com",
-                "Discord": "https://discord.com",
-            }
-            game_level = {}
-            for game, url in games.items():
-                ok, ms = checks.ping(url)
-                game_level[game] = "ok" if ok else "high"
-                if ok:
-                    st.success(f"{dot('ok')} **{game}:** online, responded in {ms} ms", icon=":material/check_circle:")
-                else:
-                    st.error(f"{dot('high')} **{game}:** not responding or very slow", icon=":material/error:")
-            show_previews([(game, url, "See the site right now", game_level[game]) for game, url in games.items()],
-                          intro="Each game's website right now. Handy for spotting a "
-                                "\"down for maintenance\" notice.")
+        st.caption("Is it the game or your connection? Search for a game, or check the popular ones.")
+
+        def run_game_check(picked: list[tuple[str, str]]):
+            with st.spinner(f"Checking {len(picked)} game(s)..."):
+                results = checks.ping_many([u for _, u in picked])
+            st.session_state.gamestatus = [(n, u, ok, ms) for (n, u), (ok, ms) in zip(picked, results)]
+
+        with st.form("game_search", border=False):
+            q_col, b_col = st.columns([4, 1], vertical_alignment="bottom")
+            query = q_col.text_input("Search for a game", placeholder="e.g. Minecraft, Valorant, CoD, or a website")
+            searched = b_col.form_submit_button("Check game", type="primary", icon=":material/search:",
+                                                width="stretch")
+        if searched:
+            match, suggestions = games_db.find_game(query)
+            if match:
+                run_game_check([match])
+            elif suggestions:
+                st.warning("Couldn't find that exact game. Did you mean: " + ", ".join(f"**{x}**" for x in suggestions) + "?",
+                           icon=":material/help:")
+            elif query.strip():
+                st.warning("We don't know that game yet. Try typing its website instead, like `minecraft.net`.",
+                           icon=":material/help:")
+        if st.button("Check popular games (" + ", ".join(games_db.POPULAR) + ")", icon=":material/wifi:"):
+            run_game_check([(n, games_db.GAMES[n]) for n in games_db.POPULAR])
+        with st.expander("Games we know by name"):
+            st.write(", ".join(sorted(games_db.GAMES)))
+
+        # Kept so results (and Zoom in) stay on screen.
+        results = st.session_state.get("gamestatus") or []
+        game_level = {}
+        for game, url, ok, ms in results:
+            game_level[game] = "ok" if ok else "high"
+            if ok:
+                st.success(f"{dot('ok')} **{game}:** online, responded in {ms} ms", icon=":material/check_circle:")
+            else:
+                st.error(f"{dot('high')} **{game}:** not responding or very slow", icon=":material/error:")
+        if results:
+            legend(("high", "ok"))
+            show_previews([(g, u, "See the site right now", game_level[g]) for g, u, _, _ in results],
+                          intro="Each game's website right now. Handy for spotting a \"down for maintenance\" "
+                                "notice. Click **Zoom in** to look closer.", zoom=True)
 
 footer()
