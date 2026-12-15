@@ -43,7 +43,7 @@ def scan_company(domain: str) -> list[dict]:
     level = "high" if not ok else "med" if ms > 3000 else "ok"
     rows.append({"Company": domain, "Check": "Outage Radar", "Level": level,
                  "Result": "Down" if not ok else f"Online, {ms} ms" + (" (slow)" if level == "med" else ""),
-                 "Findings": [{"level": level, "title": "Website status"}]})
+                 "Findings": [{"level": level, "title": "Website status", "ms": ms}]})
     return rows
 
 

@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import re
+import time
 
 import pandas as pd
 import streamlit as st
@@ -10,8 +11,9 @@ from ezintel import access, autoscan, billing, overnight
 from ezintel import games as games_db
 from ezintel import guess_test
 from ezintel import guides
+from ezintel import outage_history
 from ezintel.alerts import send_alert
-from ezintel.theme import apply_style, asset, mode_icon, dot, dot_table, footer, header, legend
+from ezintel.theme import DOT, apply_style, asset, mode_icon, dot, dot_table, footer, header, legend
 from ezintel.storage import record_scan, recent_scans
 
 # 1. PAGE SETUP & BRANDING (styling lives in ezintel/theme.py)
@@ -320,6 +322,98 @@ def load_overnight_history():
 def show_guide(text: str, expanded: bool = False):
     with st.expander(guides.TITLE, icon=":material/help:", expanded=expanded):
         st.markdown(text)
+
+
+def monitor_section(targets: dict[str, str], kind: str, noun: str):
+    """Sudden spike detector (live line graph) and outage history calendar, for stores or games.
+
+    targets: name -> URL. kind: the history label ("Outage Radar" or "Game Status"). noun: "store" or "game".
+    """
+    names = list(targets)
+    if not names:
+        return
+    history = outage_history.collect(load_overnight_history(), recent_scans(3000))
+
+    # --- SUDDEN SPIKE DETECTOR ---
+    st.subheader(":material/monitoring: Sudden spike detector")
+    st.caption(f"Pings each {noun}'s website over and over and draws the response times on a line graph. A sudden "
+               "jump (at least 3 times slower than normal, and over a second slower) is a lag spike, which is often "
+               "a warning sign before a big crash.")
+    watch_key = f"watch_{kind}"
+    if st.button("Watch for lag spikes (30 seconds)", icon=":material/play_arrow:", key=f"watchbtn_{kind}"):
+        chart_slot, status = st.empty(), st.empty()
+        rows, spikes = [], []
+        past = {n: [h["ms"] for h in history if h["company"] == n and h["ms"]][-20:] for n in names}
+        rounds, gap = 10, 3
+        for i in range(rounds):
+            status.caption(f"Pinging... round {i + 1} of {rounds}")
+            now = pd.Timestamp.now(tz=outage_history.TZ)
+            results = checks.ping_many(list(targets.values()))
+            for n, (ok, ms) in zip(names, results):
+                spike, normal = outage_history.detect_spike(ms, past[n])
+                if spike:
+                    spikes.append({"Site": n, "ms": ms, "normal": normal, "at": now})
+                if ms:
+                    past[n].append(ms)
+                rows.append({"Time": now, "Site": n, "ms": ms if ok else None})
+            df = pd.DataFrame(rows).pivot_table(index="Time", columns="Site", values="ms", aggfunc="max")
+            chart_slot.line_chart(df, y_label="Response time (ms)")
+            if i < rounds - 1:
+                time.sleep(gap)
+        status.empty()
+        # Save one reading per site (the slowest) to the crash history.
+        last = pd.DataFrame(rows)
+        for n in names:
+            vals = last[last["Site"] == n]["ms"].dropna()
+            level = "high" if vals.empty else "med" if vals.max() > 3000 else "ok"
+            record_scan(kind, n, [{"level": level, "title": "Website status",
+                                   "ms": None if vals.empty else int(vals.max())}])
+        st.session_state[watch_key] = {"df": df, "spikes": spikes}
+        if spikes:
+            raise_priority(f"{dot('med')} Lag spike on " + ", ".join(sorted({x['Site'] for x in spikes}))
+                           + f" ({kind}).")
+        st.rerun()
+    watch = st.session_state.get(watch_key)
+    if watch:
+        st.line_chart(watch["df"], y_label="Response time (ms)")
+        if watch["spikes"]:
+            for x in watch["spikes"]:
+                st.warning(f"{dot('med')} **{x['Site']}** spiked to **{x['ms']} ms** at {x['at']:%-I:%M:%S %p} "
+                           f"(normally about {x['normal']} ms).", icon=":material/bolt:")
+        else:
+            st.success(f"{dot('ok')} No sudden lag spikes while watching.", icon=":material/check_circle:")
+
+    series = outage_history.response_series(history, names)
+    if series is not None and len(series) > 1:
+        st.caption("Response times over the last 7 days (from your checks and the 24/7 scans):")
+        st.line_chart(series, y_label="Response time (ms)")
+    recent = [p for p in outage_history.past_spikes(history) if p["company"] in names]
+    for p in recent[-6:][::-1]:
+        st.markdown(f"{dot('med')} **{p['company']}** spiked to {p['ms']} ms (normally {p['normal']} ms) on "
+                    f"{p['at'].astimezone(outage_history.TZ):%a %d %b, %-I:%M %p}")
+
+    # --- OUTAGE HISTORY CALENDAR ---
+    st.subheader(":material/calendar_month: Outage history calendar")
+    st.caption(f"A memory log of which days each {noun} crashed or went slow, so you can spot patterns over time. "
+               "Each square is one day (Sydney time); hover it for details.")
+    st.markdown(outage_history.calendar_html(history, names), unsafe_allow_html=True)
+    st.caption(f"**Key:** {dot('ok')} up all day &nbsp;&nbsp; {dot('med')} slow at least once &nbsp;&nbsp; "
+               f"{dot('high')} crashed at least once &nbsp;&nbsp; :gray[{DOT}] no checks that day")
+    per_day, per_weekday = outage_history.crash_patterns(history, names)
+    if per_day is not None and (per_day.values.sum() > 0):
+        st.markdown("**Crash patterns**")
+        c1, c2 = st.columns(2)
+        c1.caption("Problems per day (last 4 weeks)")
+        c1.bar_chart(per_day, color=["#D93025", "#D4A000"], stack=True)
+        c2.caption("Which day of the week has the most problems")
+        c2.bar_chart(per_weekday, color=["#D93025", "#D4A000"], stack=True)
+        worst = per_weekday.sum(axis=1)
+        if worst.max() > 0:
+            st.caption(f"Most problems happen on **{worst.idxmax()}s** so far.")
+    elif history:
+        st.caption(f"{dot('ok')} No crashes or slowdowns logged in the last 4 weeks.")
+    else:
+        st.caption("Nothing logged yet. Every check, and the 24/7 scans, add to this log.")
 
 
 def show_findings(findings):
@@ -828,20 +922,29 @@ if company_mode:
             urls = [f"https://{d}" for d in companies]
             with st.spinner(f"Checking {len(companies)} website(s)..."):
                 results = checks.ping_many(urls)
-            levels = {}
+            # Spike check against each company's earlier response times (before saving this one).
+            before = outage_history.collect(load_overnight_history(), recent_scans(2000))
+            levels, spikes = {}, {}
             for d, (ok, ms) in zip(companies, results):
                 levels[d] = "high" if not ok else "med" if ms > 3000 else "ok"
-                record_scan("Outage Radar", d, [{"level": levels[d], "title": "Website status"}])
+                spikes[d] = outage_history.detect_spike(ms, [h["ms"] for h in before if h["company"] == d][-20:])
+                record_scan("Outage Radar", d, [{"level": levels[d], "title": "Website status", "ms": ms}])
+            spiked = [d for d in companies if spikes[d][0]]
+            if spiked and not [d for d in companies if levels[d] == "high"]:
+                raise_priority(f"{dot('med')} Sudden slowdown on " + ", ".join(spiked) + " (Outage Radar).")
             down = [d for d in companies if levels[d] == "high"]
             if down:
                 raise_priority(f"{dot('high')} {len(down)} company website(s) look down (Outage Radar): "
                                + ", ".join(f"[{d}](https://{d})" for d in down))
             # Kept so the results (and Zoom in) survive the page refreshing.
-            st.session_state.outage = {"companies": companies, "results": results, "levels": levels}
+            st.session_state.outage = {"companies": companies, "results": results, "levels": levels,
+                                       "spikes": spikes}
 
         outage = st.session_state.get("outage")
         if outage:
+            st.subheader(":material/traffic: Live status lights")
             levels, chart = outage["levels"], []
+            spikes = outage.get("spikes", {})
             for d, (ok, ms) in zip(outage["companies"], outage["results"]):
                 if levels[d] == "high":
                     st.error(f"{dot('high')} **{d}:** down, not responding or showing a server error",
@@ -855,10 +958,19 @@ if company_mode:
             legend(("high", "med", "ok"))
             if chart:
                 st.bar_chart(pd.DataFrame(chart).set_index("Company"), horizontal=True, color="#4509AE")
-            outage_issue = any(v != "ok" for v in levels.values())
+            outage_issue = any(v != "ok" for v in levels.values()) or any(v[0] for v in spikes.values())
             show_previews([(d, f"https://{d}", "See the site right now", levels[d]) for d in outage["companies"]],
                           intro="Each company's website right now. Click **Zoom in** under a picture to look closer.",
                           zoom=True)
+
+        # Live spikes from the check above, then the spike watcher and the crash calendar.
+        if outage:
+            for d, (ok, ms) in zip(outage["companies"], outage["results"]):
+                spike, normal = outage.get("spikes", {}).get(d, (False, None))
+                if spike:
+                    st.warning(f"{dot('med')} **{d}** just took **{ms} ms**, about {round(ms / normal)}x its "
+                               f"normal {normal} ms. That's a sudden lag spike.", icon=":material/bolt:")
+        monitor_section({d: f"https://{d}" for d in companies}, "Outage Radar", "store")
 
         show_guide(guides.OUTAGE, expanded=outage_issue)
 
@@ -927,6 +1039,9 @@ else:
             with st.spinner(f"Checking {len(picked)} game(s)..."):
                 results = checks.ping_many([u for _, u in picked])
             st.session_state.gamestatus = [(n, u, ok, ms) for (n, u), (ok, ms) in zip(picked, results)]
+            for (n, u), (ok, ms) in zip(picked, results):  # adds to the game crash history
+                level = "high" if not ok else "med" if ms > 3000 else "ok"
+                record_scan("Game Status", n, [{"level": level, "title": "Website status", "ms": ms}])
 
         with st.form("game_search", border=False):
             q_col, b_col = st.columns([4, 1], vertical_alignment="bottom")
@@ -962,6 +1077,11 @@ else:
             show_previews([(g, u, "See the site right now", game_level[g]) for g, u, _, _ in results],
                           intro="Each game's website right now. Handy for spotting a \"down for maintenance\" "
                                 "notice. Click **Zoom in** to look closer.", zoom=True)
+
+        # Spike watcher and crash calendar for the games just checked (or the popular ones).
+        game_targets = ({g: u for g, u, _, _ in results} if results
+                        else {n: games_db.GAMES[n] for n in games_db.POPULAR})
+        monitor_section(game_targets, "Game Status", "game")
 
     # --- GAMER TAB 4: HOW FAST COULD AN AI GUESS IT? ---
     with g_tab4:

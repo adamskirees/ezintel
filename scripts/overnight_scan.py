@@ -50,6 +50,14 @@ def main(out_dir: str) -> None:
             rows.append({"Company": company, "Check": "Auto-scan", "Level": "low",
                          "Result": f"Scan failed: {type(e).__name__}", "Findings": []})
 
+    # Also log whether the popular games are up, for the game crash history.
+    from ezintel import checks
+    from ezintel.games import GAMES, POPULAR
+    for name, (ok, ms) in zip(POPULAR, checks.ping_many([GAMES[n] for n in POPULAR])):
+        level = "high" if not ok else "med" if ms > 3000 else "ok"
+        rows.append({"Company": name, "Check": "Game Status", "Level": level,
+                     "Result": "Down" if not ok else f"Online, {ms} ms", "Findings": []})
+
     result = {
         "ran_at": started.isoformat(timespec="seconds"),
         "took_seconds": round((datetime.now(timezone.utc) - started).total_seconds()),

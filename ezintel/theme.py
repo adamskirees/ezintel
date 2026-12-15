@@ -90,6 +90,13 @@ CSS = """
   .st-key-gate_code input, .st-key-owner_code input {-webkit-text-security: disc; text-security: disc;}
   input:focus::placeholder, textarea:focus::placeholder {color: transparent !important; opacity: 0 !important;}
   [data-testid="InputInstructions"] {display: none !important;}  /* hide "Press Enter to apply" */
+  .ez-cal {overflow-x:auto; margin:0.3rem 0 0.6rem;}
+  .ez-cal-title {font-size:0.8rem; color:#5A6B82; margin-bottom:4px;}
+  .ez-cal table {border-collapse:separate; border-spacing:3px; font-size:0.72rem;}
+  .ez-cal th {font-weight:500; color:#5A6B82; text-align:center; padding:0;}
+  .ez-cal th.ez-co {text-align:right; padding-right:8px; color:#14243B; white-space:nowrap; font-size:0.8rem;}
+  .ez-cal td {padding:0;}
+  .ez-day {display:block; width:16px; height:16px; border-radius:4px;}
   .ez-footer {margin-top:2.5rem; padding-top:1rem; border-top:1px solid #DCE3EC;
               font-size:0.8rem; color:#5A6B82; line-height:1.5;}
   .ez-footer b {color:#14243B;}
