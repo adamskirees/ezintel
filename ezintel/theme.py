@@ -42,12 +42,18 @@ CSS = """
 """
 
 
+def _flat(html: str) -> str:
+    """Put HTML on one line. Indented lines after a blank line are read by
+    Markdown as a code block, which made the header show up as raw text."""
+    return " ".join(line.strip() for line in html.splitlines() if line.strip())
+
+
 def apply_style() -> None:
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(_flat(CSS), unsafe_allow_html=True)
 
 
 def header(mode_label: str) -> None:
-    st.markdown(
+    st.markdown(_flat(
         f"""
         <div class="ez-header">
           <div class="ez-brand">
@@ -63,13 +69,13 @@ def header(mode_label: str) -> None:
             <span class="ez-pill">Public data sources</span>
           </div>
         </div>
-        """,
+        """),
         unsafe_allow_html=True,
     )
 
 
 def footer() -> None:
-    st.markdown(
+    st.markdown(_flat(
         f"""
         <div class="ez-footer">
           <b>About EZIntel.</b> EZIntel is an independent tool that reviews a website's public security posture
@@ -81,6 +87,6 @@ def footer() -> None:
           is taken. Only check domains you own or are authorised to assess.<br>
           EZIntel v{VERSION}
         </div>
-        """,
+        """),
         unsafe_allow_html=True,
     )
