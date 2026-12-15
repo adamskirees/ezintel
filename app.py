@@ -15,6 +15,7 @@ from ezintel import outage_history
 from ezintel.alerts import send_alert
 from ezintel.theme import DOT, apply_style, asset, mode_icon, dot, dot_table, footer, header, legend
 from ezintel.storage import record_scan, recent_scans
+from ezintel import permanent
 
 # 1. PAGE SETUP & BRANDING (styling lives in ezintel/theme.py)
 _mode_now = ("business" if st.session_state.get("business") else "personal") if st.session_state.get("mode_chosen") else "welcome"
@@ -319,6 +320,16 @@ def load_overnight_history():
     return overnight.load_history()
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def load_saved_checks():
+    return permanent.load()
+
+
+def all_status_checks(limit: int = 3000) -> list[dict]:
+    """Status checks from this app run plus the ones saved forever on GitHub."""
+    return permanent.merge(recent_scans(limit), load_saved_checks())
+
+
 def show_guide(text: str, expanded: bool = False):
     with st.expander(guides.TITLE, icon=":material/help:", expanded=expanded):
         st.markdown(text)
@@ -332,7 +343,7 @@ def monitor_section(targets: dict[str, str], kind: str, noun: str):
     names = list(targets)
     if not names:
         return
-    history = outage_history.collect(load_overnight_history(), recent_scans(3000))
+    history = outage_history.collect(load_overnight_history(), all_status_checks())
 
     # --- SUDDEN SPIKE DETECTOR ---
     st.subheader(":material/monitoring: Sudden spike detector")
@@ -569,6 +580,11 @@ with st.sidebar:
                   help="Shows Full auto-scan and Overnight scans at the top of the page. Turn off to save space.")
         st.caption("Unlocked. " + ("The panels are at the top of the page." if st.session_state.get("show_autoscan")
                                    else "Turn on the switch above to see the auto-scan."))
+        if permanent.can_save():
+            st.caption(":material/save: Website and game status history is being **saved forever**.")
+        else:
+            st.caption(":material/save: Website and game status history isn't saved forever yet. It starts once "
+                       "the GitHub key is added (the same key as the 24/7 switch).")
         if st.button("Lock again", icon=":material/lock:", width="stretch"):
             st.session_state.unlocked = False
             st.rerun()
@@ -925,7 +941,7 @@ if company_mode:
             with st.spinner(f"Checking {len(companies)} website(s)..."):
                 results = checks.ping_many(urls)
             # Spike check against each company's earlier response times (before saving this one).
-            before = outage_history.collect(load_overnight_history(), recent_scans(2000))
+            before = outage_history.collect(load_overnight_history(), all_status_checks())
             levels, spikes = {}, {}
             for d, (ok, ms) in zip(companies, results):
                 levels[d] = "high" if not ok else "med" if ms > 3000 else "ok"
@@ -1096,3 +1112,7 @@ else:
                    "open-source password checker.")
 
 footer()
+
+# Save this run's website/game status checks to the permanent history on GitHub.
+if permanent.flush():
+    load_saved_checks.clear()

@@ -142,3 +142,40 @@ def test_owner_codes(monkeypatch):
     assert owner_codes.check("blue kangaroo jumps twice")
     assert access.check_code("  BLUE kangaroo jumps twice ")
     assert not owner_codes.check("blue kangaroo")
+
+
+def test_permanent_history_keeps_only_status_checks(monkeypatch):
+    import base64
+    import json as _json
+    from ezintel import permanent, overnight
+
+    permanent._pending.clear()
+    permanent.keep("Sketchy Link", "http://x", "2026-12-15T00:00:00+00:00", [{"level": "high"}])
+    permanent.keep("Outage Radar", "bunnings.com.au", "2026-12-15T00:00:00+00:00", [{"level": "ok", "ms": 412}])
+    assert len(permanent._pending) == 1
+
+    saved = {}
+
+    class R:
+        def __init__(self, code, body=None):
+            self.status_code, self._b, self.ok = code, body or {}, 200 <= code < 300
+
+        def json(self):
+            return self._b
+
+    monkeypatch.setattr(overnight, "_token", lambda: "t")
+    monkeypatch.setattr(permanent.requests, "get", lambda *a, **k: R(404))
+
+    def put(url, json=None, **k):
+        saved[url] = base64.b64decode(json["content"]).decode()
+        return R(201)
+
+    monkeypatch.setattr(permanent.requests, "put", put)
+    assert permanent.flush()
+    (url, text), = saved.items()
+    assert url.endswith("app-history/2026-12.jsonl")
+    assert _json.loads(text.strip())["ms"] == 412
+    assert permanent._pending == []
+
+    local = [{"ts": "a", "kind": "Outage Radar", "target": "x"}]
+    assert len(permanent.merge(local, local + [{"ts": "b", "kind": "Outage Radar", "target": "x"}])) == 2

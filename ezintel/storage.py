@@ -1,8 +1,8 @@
 """Scan history kept in a small SQLite file, so the public page can show past findings.
 
 Note: on Streamlit Community Cloud the disk is reset when the app restarts or
-redeploys. For history that lasts, point EZINTEL_DB at a persistent path or
-swap this module for a hosted database.
+redeploys. Website and game status checks are also saved forever on GitHub by
+permanent.py, so the spike detector and outage calendar keep their history.
 """
 
 from __future__ import annotations
@@ -40,10 +40,13 @@ def record_scan(kind: str, target: str, findings: list[dict], grade: str = "", s
     for f in findings:
         if f.get("level") in counts:
             counts[f["level"]] += 1
+    ts = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    from ezintel import permanent
+    permanent.keep(kind, target, ts, findings)  # status checks are also kept forever on GitHub
     with _conn() as c:
         c.execute(
             "INSERT INTO scans (ts, kind, target, grade, high, med, low, summary, findings) VALUES (?,?,?,?,?,?,?,?,?)",
-            (datetime.now(timezone.utc).isoformat(timespec="seconds"), kind, target, grade,
+            (ts, kind, target, grade,
              counts["high"], counts["med"], counts["low"], summary, json.dumps(findings)),
         )
 

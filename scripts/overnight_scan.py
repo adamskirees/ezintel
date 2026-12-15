@@ -79,6 +79,11 @@ def main(out_dir: str) -> None:
     lines = (lines + [json.dumps(summary)])[-MAX_HISTORY:]
     with open(hist_path, "w") as f:
         f.write("\n".join(lines) + "\n")
+    # Forever archive: one file per month (history.jsonl above only keeps the latest runs).
+    archive_dir = os.path.join(out_dir, "history")
+    os.makedirs(archive_dir, exist_ok=True)
+    with open(os.path.join(archive_dir, f"{result['ran_at'][:7]}.jsonl"), "a") as f:
+        f.write(json.dumps(summary) + "\n")
 
     new_red = [r for r in rows if r["Level"] == "high" and (r["Company"], r["Check"]) not in prev_red]
     if new_red:
