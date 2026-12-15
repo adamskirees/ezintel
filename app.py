@@ -15,24 +15,56 @@ st.set_page_config(page_title="EZIntel | Passive Threat Intelligence", page_icon
 apply_style()
 header_slot = st.empty()
 
-# 2. TOP BAR: WATCHLIST & MODE SWITCH
+# 2. WELCOME: ask once whether the visitor is here for themselves or a business.
+def _choose_mode(business: bool):
+    st.session_state.business = business
+    st.session_state.mode_chosen = True
+
+
+if not st.session_state.get("mode_chosen"):
+    with header_slot.container():
+        header("Welcome")
+    st.markdown("### Welcome to EZIntel")
+    st.write("EZIntel checks websites, links and email addresses for common security problems, using only "
+             "public information. To show you the right tools, tell us:")
+    st.markdown("#### Are you here for yourself or a business?")
+    me, biz = st.columns(2)
+    with me.container(border=True):
+        st.markdown("**:material/person: For myself**")
+        st.caption("Check a sketchy link, see if your email was in a data leak, or find out if a game is down.")
+        st.button("I'm here for myself", on_click=_choose_mode, args=(False,), type="primary",
+                  width="stretch", key="welcome_me")
+    with biz.container(border=True):
+        st.markdown("**:material/business: For a business**")
+        st.caption("Check your company's websites, suppliers, leaked staff emails, scam lookalike sites and outages.")
+        st.button("I run a business", on_click=_choose_mode, args=(True,), type="primary",
+                  width="stretch", key="welcome_biz")
+    st.caption("You can switch any time with the \"I run a business\" switch at the top of the page.")
+    footer()
+    st.stop()
+
+# 3. TOP BAR: MODE SWITCH (and watchlist target for businesses)
 col_search, col_switch = st.columns([2, 1])
-with col_search:
-    custom_target = st.text_input(
-        "Target domain (leave blank to use the default watchlist)",
-        placeholder="e.g., bondscouriers.com.au or roblox.com",
-    )
 with col_switch:
     st.write("")
-    company_mode = st.toggle("Company mode", value=True, help="Off switches to Personal mode: link checks, email leak checks and game status.")
+    company_mode = st.toggle("I run a business", key="business",
+                             help="On: tools for checking a company's websites. Off: tools for you and your family.")
+custom_target = ""
+with col_search:
+    if company_mode:
+        custom_target = st.text_input(
+            "Your company's website (leave blank to use the example watchlist)",
+            placeholder="e.g., yourcompany.com.au",
+        )
 
 if company_mode:
-    st.caption("**Company mode:** exposed subdomains, supplier security grades, credential leak checks and brand impersonation monitoring.")
+    st.caption("**Business tools:** exposed subdomains, supplier security grades, staff email leak checks, "
+               "scam lookalike sites and outages.")
 else:
-    st.caption("**Personal mode:** suspicious link checks, personal email leak checks and game service status.")
+    st.caption("**Personal tools:** suspicious link checks, personal email leak checks and game status.")
 
 with header_slot.container():
-    header("Company mode" if company_mode else "Personal mode")
+    header("Business mode" if company_mode else "Personal mode")
 
 # Priority radar keeps the worst finding of this session at the top of the page.
 if "priority" not in st.session_state:
