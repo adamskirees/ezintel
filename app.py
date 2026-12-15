@@ -1,5 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
+import re
+
 import pandas as pd
 import streamlit as st
 
@@ -326,10 +328,79 @@ def show_findings(findings):
 
 
 DEFAULT_WATCHLIST = ["auspost.com.au", "woolworths.com.au", "bunnings.com.au", "bondscouriers.com.au"]
-COMPANY_WATCHLIST = [checks.clean_domain(custom_target)] if custom_target.strip() else DEFAULT_WATCHLIST
+MAX_WATCHLIST = 20
+if "watchlist" not in st.session_state:
+    st.session_state.watchlist = list(DEFAULT_WATCHLIST)
+
+
+def _add_company():
+    raw = st.session_state.get("wl_new", "")
+    if not raw.strip():
+        return  # nothing typed (or already added when the box lost focus)
+    d = checks.clean_domain(raw)
+    wl = st.session_state.watchlist
+    if not re.fullmatch(r"(?:[a-z0-9-]+\.)+[a-z]{2,}", d):
+        st.session_state.wl_msg = ("error", "That doesn't look like a website. Try something like example.com.au")
+    elif d in wl:
+        st.session_state.wl_msg = ("info", f"{d} is already on your watchlist.")
+    elif len(wl) >= MAX_WATCHLIST:
+        st.session_state.wl_msg = ("error", f"The watchlist can hold up to {MAX_WATCHLIST} companies.")
+    else:
+        wl.append(d)
+        st.session_state.wl_msg = ("success", f"Added {d}.")
+    st.session_state.wl_new = ""
+
+
+def _remove_company(d):
+    st.session_state.watchlist = [x for x in st.session_state.watchlist if x != d]
+    st.session_state.wl_msg = ("success", f"Removed {d}.")
+
+
+def _reset_watchlist():
+    st.session_state.watchlist = list(DEFAULT_WATCHLIST)
+    st.session_state.wl_msg = ("success", "Watchlist reset to the examples.")
+
+
+def _toggle_watchlist_panel():
+    st.session_state.wl_open = not st.session_state.get("wl_open", True)
+
+
+COMPANY_WATCHLIST = ([checks.clean_domain(custom_target)] if custom_target.strip()
+                     else list(st.session_state.watchlist) or list(DEFAULT_WATCHLIST))
 
 # --- SIDEBAR: PAST FINDINGS (public summary of what EZIntel has been doing) ---
 with st.sidebar:
+    # --- WATCHLIST EDITOR (business mode): add and remove companies; one tap hides or shows it ---
+    if company_mode:
+        wl_open = st.session_state.get("wl_open", True)
+        st.button("Hide watchlist" if wl_open else f"Show watchlist ({len(st.session_state.watchlist)})",
+                  icon=":material/visibility_off:" if wl_open else ":material/list:",
+                  on_click=_toggle_watchlist_panel, width="stretch", key="wl_toggle")
+        if wl_open:
+            with st.container(border=True):
+                st.markdown("**:material/list: Your watchlist**")
+                if custom_target.strip():
+                    st.caption("You typed a website at the top, so the tabs are checking that one for now. "
+                               "Clear that box to use this list.")
+                for d in list(st.session_state.watchlist):
+                    name_col, x_col = st.columns([5, 1], vertical_alignment="center")
+                    name_col.markdown(f"`{d}`")
+                    x_col.button("", icon=":material/close:", key=f"wl_rm_{d}", help=f"Remove {d}",
+                                 on_click=_remove_company, args=(d,))
+                if not st.session_state.watchlist:
+                    st.caption("Empty. The examples are used until you add a company.")
+                add_col, btn_col = st.columns([5, 2], vertical_alignment="bottom")
+                add_col.text_input("Add a company website", key="wl_new", placeholder="example.com.au",
+                                   label_visibility="collapsed", on_change=_add_company)
+                btn_col.button("Add", on_click=_add_company, width="stretch", key="wl_add")
+                msg = st.session_state.pop("wl_msg", None)
+                if msg:
+                    getattr(st, msg[0])(msg[1])
+                st.button("Reset to examples", on_click=_reset_watchlist, key="wl_reset", type="tertiary")
+                st.caption(f"Up to {MAX_WATCHLIST} companies. This list is for this visit; the 24/7 scans use "
+                           "`watchlist.txt` on GitHub.")
+        st.divider()
+
     st.subheader("Recent activity")
     history = recent_scans(100)
     if history:
