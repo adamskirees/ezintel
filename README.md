@@ -31,6 +31,20 @@ pytest -q
 High-risk findings go to the "Fix This First" banner and, if `ALERT_WEBHOOK_URL` is set in Streamlit secrets,
 to a Discord/Slack/Teams webhook. See `.streamlit/secrets.toml.example`.
 
+## Business subscriptions
+Picking **I run a business** shows a subscribe screen: a business name box, a **Subscribe** button and a
+**Have a code?** box. Personal tools stay free.
+
+- **Subscribe** opens a Stripe Payment Link, so card details never touch this app. Stripe sends the customer back
+  with a checkout id, the app confirms the payment with Stripe, and the customer gets a subscriber pass (a bookmark
+  link and a code) to come back later. Each return re-checks that the subscription is still active.
+- **Have a code?** accepts free-access codes (`EZINTEL_FREE_CODES`), owner access codes, or a subscriber code.
+
+Setup (Stripe dashboard): create a Product with a recurring Price, create a Payment Link for it, set its
+after-payment redirect to `https://YOUR-APP.streamlit.app/?checkout_session={CHECKOUT_SESSION_ID}`, and create a
+restricted API key with **read** access to Checkout Sessions, Customers and Subscriptions. Put the link, key, price
+label and free codes in Secrets (see `.streamlit/secrets.toml.example`). Test with Stripe's test mode first.
+
 ## Owner-only full auto-scan
 The sidebar has an **Owner tools** box. Anyone with an access code can unlock **Run full auto-scan**, which runs
 Back-Door Finder, Supplier Watchdog, Scam-Smasher and Outage Radar on the whole watchlist and shows one summary table.

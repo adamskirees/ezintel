@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from ezintel import checks
-from ezintel import access, autoscan, overnight
+from ezintel import access, autoscan, billing, overnight
 from ezintel import games as games_db
 from ezintel import guides
 from ezintel.alerts import send_alert
@@ -15,6 +15,27 @@ from ezintel.storage import record_scan, recent_scans
 st.set_page_config(page_title="EZIntel | Passive Threat Intelligence", page_icon=":material/shield:", layout="wide")
 apply_style()
 header_slot = st.empty()
+
+# 1b. BACK FROM STRIPE: Stripe sends paying customers back with ?checkout_session=cs_...
+if "checkout_session" in st.query_params:
+    paid = billing.verify_checkout(st.query_params["checkout_session"])
+    st.query_params.clear()
+    if paid:
+        st.session_state.update(biz_access="subscribed", biz_email=paid["email"],
+                                biz_name=st.session_state.get("biz_name") or paid["business"] or "Your business",
+                                business=True, mode_chosen=True, new_subscriber=True)
+        if paid["email"]:
+            st.query_params["pass"] = billing.make_pass(paid["email"])
+        st.toast("Thanks for subscribing! Business tools are unlocked.", icon=":material/celebration:")
+    else:
+        st.session_state.checkout_failed = True
+
+# 1c. RETURNING SUBSCRIBER: a bookmarked link carries ?pass=EZ-...
+if "pass" in st.query_params and not st.session_state.get("biz_access"):
+    email = billing.check_pass(st.query_params["pass"])
+    if email:
+        st.session_state.update(biz_access="subscribed", biz_email=email, business=True, mode_chosen=True,
+                                biz_name=st.session_state.get("biz_name") or "Your business")
 
 # 2. WELCOME: ask once whether the visitor is here for themselves or a business.
 def _choose_mode(business: bool):
@@ -65,7 +86,71 @@ else:
     st.caption("**Personal tools:** suspicious link checks, personal email leak checks and game status.")
 
 with header_slot.container():
-    header("Business mode" if company_mode else "Personal mode")
+    header((st.session_state.get("biz_name") or "Business mode") if company_mode else "Personal mode")
+
+if company_mode and st.session_state.pop("new_subscriber", False) and "pass" in st.query_params:
+    st.success("**You're subscribed!** Bookmark this page now: the link has your subscriber pass in it, so you can "
+               "come back without paying again. Or save this subscriber code somewhere safe:",
+               icon=":material/bookmark:")
+    st.code(st.query_params["pass"], language="text")
+
+# 3b. BUSINESS SUBSCRIPTION: business tools need a subscription or a free code.
+if company_mode and not st.session_state.get("biz_access"):
+    st.markdown("### Set up EZIntel for your business")
+    if st.session_state.pop("checkout_failed", False):
+        st.error("We couldn't confirm that payment. If you were charged, please wait a minute and reload, "
+                 "and contact us with the email you paid with.", icon=":material/error:")
+    biz_name = st.text_input("Your business name", key="biz_name_input", placeholder="e.g. Smith & Co Plumbing",
+                             max_chars=80)
+    plan, other = st.columns([3, 2])
+    with plan.container(border=True):
+        label = billing.price_label()
+        st.markdown(f"#### :material/workspace_premium: EZIntel Business" + (f" &nbsp; {label}" if label else ""))
+        st.markdown("- All 5 business tools: Back-Door Finder, Supplier Watchdog, Lost Key Alarm, "
+                    "Scam-Smasher and Outage Radar\n- Downloadable reports and plain-English fix guides\n"
+                    "- Cancel any time")
+        if not billing.payment_link():
+            st.button("Subscribe", type="primary", disabled=True, width="stretch",
+                      help="Payments aren't set up yet.")
+            st.caption("Subscriptions are coming soon. Have a code? Use the box on the right.")
+        elif not biz_name.strip():
+            st.button("Subscribe", type="primary", disabled=True, width="stretch")
+            st.caption("Type your business name above to continue.")
+        else:
+            st.link_button("Subscribe" + (f" for {label}" if label else ""), billing.checkout_url(biz_name),
+                           type="primary", icon=":material/credit_card:", width="stretch")
+            st.caption("You'll pay on Stripe's secure page, then come straight back here. "
+                       "EZIntel never sees your card details.")
+            st.session_state.biz_name = biz_name.strip()
+    with other:
+        with st.container(border=True):
+            st.markdown("**Have a code?**")
+            st.caption("A free-access code, or the subscriber code you got after paying.")
+            with st.form("free_code", border=False):
+                code = st.text_input("Code", type="password", label_visibility="collapsed", placeholder="Enter code")
+                if st.form_submit_button("Apply code", width="stretch"):
+                    tries = st.session_state.get("code_fails", 0)
+                    if tries >= 5:
+                        st.error("Too many wrong tries. Reload the page to try again.")
+                    elif not biz_name.strip():
+                        st.warning("Type your business name first.")
+                    elif code.strip().startswith("EZ-") and billing.check_pass(code):
+                        st.session_state.update(biz_access="subscribed", biz_email=billing.check_pass(code),
+                                                biz_name=biz_name.strip(), code_fails=0)
+                        st.query_params["pass"] = code.strip()
+                        st.rerun()
+                    elif billing.check_free_code(code):
+                        st.session_state.update(biz_access="code", biz_name=biz_name.strip(), code_fails=0)
+                        st.rerun()
+                    else:
+                        st.session_state.code_fails = tries + 1
+                        st.error("That code didn't work.")
+        if billing.payments_ready():
+            st.caption("**Already subscribed?** Open the bookmark you saved after paying, or paste your "
+                       "subscriber code in the box above.")
+    st.caption("Just here for yourself? Turn off \"I run a business\" at the top. Personal tools are free.")
+    footer()
+    st.stop()
 
 # Priority radar keeps the worst finding of this session at the top of the page.
 if "priority" not in st.session_state:
@@ -222,6 +307,17 @@ with st.sidebar:
         legend()
     else:
         st.write("No scans yet. Results will show here.")
+    if st.session_state.get("biz_access"):
+        st.divider()
+        plan = "Subscribed" if st.session_state.biz_access == "subscribed" else "Free code"
+        st.caption(f":material/business: **{st.session_state.get('biz_name') or 'Your business'}** · {plan}")
+        if st.button("Sign out of business tools", icon=":material/logout:", width="stretch"):
+            for k in ("biz_access", "biz_email", "biz_name"):
+                st.session_state.pop(k, None)
+            st.query_params.clear()
+            st.session_state.business = False
+            st.rerun()
+
     st.divider()
     st.subheader("Owner tools")
     if st.session_state.get("unlocked"):

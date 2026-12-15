@@ -110,3 +110,26 @@ def test_access_codes(monkeypatch):
     assert access.check_code(" beta-456 ")
     assert not access.check_code("alpha")
     assert not access.check_code("")
+
+
+def test_billing(monkeypatch):
+    from ezintel import billing
+    monkeypatch.setenv("STRIPE_PAYMENT_LINK", "https://buy.stripe.com/test_abc")
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "rk_test_x")
+    monkeypatch.setenv("EZINTEL_FREE_CODES", "FRIEND-2026,vip")
+    assert billing.checkout_url("Smith & Co Plumbing", "a@b.com") == \
+        "https://buy.stripe.com/test_abc?client_reference_id=Smith_Co_Plumbing&prefilled_email=a%40b.com"
+    assert billing.check_free_code("friend-2026") and billing.check_free_code("VIP")
+    assert not billing.check_free_code("nope") and not billing.check_free_code("")
+
+    monkeypatch.setattr(billing, "has_active_subscription", lambda e: e == "boss@shop.com")
+    p = billing.make_pass("Boss@Shop.com")
+    assert billing.check_pass(p) == "boss@shop.com"
+    assert billing.check_pass(p[:-1] + ("0" if p[-1] != "0" else "1")) is None  # tampered
+    assert billing.check_pass(billing.make_pass("other@shop.com")) is None  # not subscribed
+
+    monkeypatch.setattr(billing, "_get", lambda path, params=None: {
+        "status": "complete", "payment_status": "paid",
+        "customer_details": {"email": "boss@shop.com"}, "client_reference_id": "Smith_Co"})
+    assert billing.verify_checkout("cs_test_abc123") == {"email": "boss@shop.com", "business": "Smith Co"}
+    assert billing.verify_checkout("not-a-session") is None
