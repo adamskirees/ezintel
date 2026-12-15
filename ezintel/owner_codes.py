@@ -17,7 +17,9 @@ import sys
 ROUNDS = 600_000
 
 # Each entry: (salt hex, hash hex). Codes are compared ignoring case and extra spaces.
-OWNER_CODE_HASHES: list[tuple[str, str]] = []
+OWNER_CODE_HASHES: list[tuple[str, str]] = [
+    ("b18ac74494e3ba3eb62ac5150f8a83ea", "a1636da3b7b072a7fce6e538a769523f4efc552633337bd3795cfbfc7c46afd8"),  # Adam's owner code (added 2026-12-15)
+]
 
 
 def _normalise(code: str) -> str:
