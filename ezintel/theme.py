@@ -115,25 +115,12 @@ def apply_style() -> None:
 
 
 def header(mode_label: str, mode: str = "welcome") -> None:
-    st.markdown(_flat(
-        f"""
-        <div class="ez-header">
-          <div class="ez-brand">
-            <img src="{_data_uri(mode_icon(mode))}" alt="EZIntel logo" class="ez-logo">
-            <div>
-              <div class="ez-name">EZIntel</div>
-              <div class="ez-tag">Passive threat intelligence for Australian organisations</div>
-            </div>
-          </div>
-          <div class="ez-pills">
-            <span class="ez-pill">{mode_label}</span>
-            <span class="ez-pill">Passive checks only</span>
-            <span class="ez-pill">Public data sources</span>
-          </div>
-        </div>
-        """),
-        unsafe_allow_html=True,
-    )
+    """Top banner with the logo and the 'why EZIntel stands out' talking button."""
+    from ezintel import pitch
+    st.iframe(pitch.banner_html(_data_uri(mode_icon(mode)),
+                                [mode_label, "Passive checks only", "Public data sources"]),
+              height="content")
+    st.markdown('<div style="height:0.6rem"></div>', unsafe_allow_html=True)
 
 
 def footer() -> None:
