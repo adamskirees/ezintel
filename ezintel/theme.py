@@ -114,11 +114,11 @@ def apply_style() -> None:
     st.markdown(_flat(CSS), unsafe_allow_html=True)
 
 
-def header(mode_label: str, mode: str = "welcome") -> None:
+def header(mode_label: str, mode: str = "welcome", badge: str = "") -> None:
     """Top banner with the logo and the 'why EZIntel stands out' talking button."""
     from ezintel import pitch
     st.iframe(pitch.banner_html(_data_uri(mode_icon(mode)),
-                                [mode_label, "Passive checks only", "Public data sources"]),
+                                [mode_label] + ([badge] if badge else []) + ["Passive checks only", "Public data sources"]),
               height="content")
     st.markdown('<div style="height:0.6rem"></div>', unsafe_allow_html=True)
 

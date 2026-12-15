@@ -15,7 +15,7 @@ from ezintel import outage_history
 from ezintel.alerts import send_alert
 from ezintel.theme import DOT, apply_style, asset, mode_icon, dot, dot_table, footer, header, legend
 from ezintel.storage import record_scan, recent_scans
-from ezintel import permanent
+from ezintel import permanent, verify
 
 # 1. PAGE SETUP & BRANDING (styling lives in ezintel/theme.py)
 _mode_now = ("business" if st.session_state.get("business") else "personal") if st.session_state.get("mode_chosen") else "welcome"
@@ -121,8 +121,10 @@ else:
     st.caption("**Personal tools:** suspicious link checks, personal email leak checks and game status.")
 
 with header_slot.container():
+    _vt = verify.site(custom_target) if company_mode and custom_target.strip() else ""
     header((st.session_state.get("biz_name") or "Business mode") if company_mode else "Personal mode",
-           "business" if company_mode else "personal")
+           "business" if company_mode else "personal",
+           badge=f"✓ Verified owner of {_vt}" if _vt in st.session_state.get("verified", {}) else "")
 
 if company_mode and st.session_state.pop("new_subscriber", False) and "pass" in st.query_params:
     st.success("**You're subscribed!** Bookmark this page now: the link has your subscriber pass in it, so you can "
@@ -189,6 +191,60 @@ if company_mode and not st.session_state.get("biz_access"):
     st.caption("Just here for yourself? Turn off \"I run a business\" at the top. Personal tools are free.")
     footer()
     st.stop()
+
+# PROVE IT'S YOUR WEBSITE: the business shows it's in charge of the site it typed in.
+def _verify_site(domain: str):
+    how = verify.check(domain)
+    if how:
+        st.session_state.setdefault("verified", {})[domain] = how
+        st.session_state.verify_msg = ("ok", f"**You proved it!** We found your code ({how}). "
+                                             f"You're now a **Verified owner** of {domain}.")
+    else:
+        st.session_state.verify_msg = ("no", "We couldn't find your code yet. Check you copied it exactly. "
+                                             "A DNS record can take up to an hour to show up, so try again later.")
+
+
+if company_mode:
+    _site = verify.site(custom_target) if custom_target.strip() else ""
+    _verified = st.session_state.setdefault("verified", {})
+    if not _site:
+        st.caption(":material/verified_user: Type your company's website in the box at the top to **prove it's "
+                   "yours** and get a Verified owner badge.")
+    elif _site in _verified:
+        st.session_state.pop("verify_msg", None)
+        st.success(f"**Verified owner:** you proved you're in charge of **{_site}** (we found your code as a "
+                   f"{_verified[_site]}).", icon=":material/verified_user:")
+    else:
+        msg = st.session_state.pop("verify_msg", None)
+        with st.expander(f"Prove {_site} is your website", icon=":material/verified_user:",
+                         expanded=bool(msg)):
+            st.markdown(
+                "**Why?** Anyone can type any website into EZIntel. Proving it's yours shows you're really in "
+                "charge of it, and you get a **Verified owner** badge at the top.\n\n"
+                "**How?** It's like a secret handshake. We give you a code. You (or whoever looks after your "
+                "website) put the code on your website. Then we look for it. Only the real owner can put it "
+                "there. Pick **one** of these ways:")
+            way_dns, way_file, way_tag = st.tabs(["Add a DNS record", "Upload a small file", "Add a page tag"])
+            with way_dns:
+                st.markdown("Best if you can log in to where you bought your website name (like GoDaddy, "
+                            "Crazy Domains or VentraIP). Add a **TXT** record to your website name with this value:")
+                st.code(verify.txt_record(_site), language="text")
+                st.caption("Leave the 'name' or 'host' part as @ (or empty). It can take up to an hour to work.")
+            with way_file:
+                st.markdown(f"Make a text file called **ezintel-verify.txt** with just this code in it:")
+                st.code(verify.code_for(_site), language="text")
+                st.markdown(f"Put it on your website so it opens at `https://{_site}{verify.FILE_PATH}`")
+            with way_tag:
+                st.markdown("Add this line inside the `<head>` part of your home page:")
+                st.code(verify.meta_tag(_site), language="html")
+                st.caption("On Wix, Squarespace or WordPress, look for 'custom code' or 'header code' in settings.")
+            st.button("Check now", icon=":material/search:", type="primary", on_click=_verify_site,
+                      args=(_site,), key="verify_check")
+            if msg:
+                (st.success if msg[0] == "ok" else st.warning)(msg[1])
+            st.caption("Checking is just a normal look-up of your website, the same as any visitor. "
+                       "You can take the code off again afterwards, but then you'll need to prove it again "
+                       "next time.")
 
 # Priority radar keeps the worst finding of this session at the top of the page.
 if "priority" not in st.session_state:
