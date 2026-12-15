@@ -70,12 +70,36 @@ def plain_english_alert(level, title, what_happened, easy_fix=""):
         st.success(f"**{title}**\n\n* **Status:** {what_happened}", icon=":material/check_circle:")
 
 
-def show_previews(sites: list[tuple], warm: bool = True, intro: str = ""):
+@st.dialog("Zoom in", width="large")
+def zoom_dialog(domain: str, url: str, img: bytes):
+    """Big view of a website picture with a zoom slider and left/right, up/down position."""
+    import io
+
+    from PIL import Image
+
+    st.markdown(f"**{domain}**")
+    zoom = st.select_slider("Zoom", options=[1, 1.5, 2, 3, 4], value=1, format_func=lambda z: f"{z}x")
+    im = Image.open(io.BytesIO(img))
+    if zoom > 1:
+        c1, c2 = st.columns(2)
+        x = c1.slider("Move left ↔ right", 0, 100, 50, format="%d%%")
+        y = c2.slider("Move up ↕ down", 0, 100, 0, format="%d%%")
+        w, h = im.size
+        cw, ch = int(w / zoom), int(h / zoom)
+        left = int((w - cw) * x / 100)
+        top = int((h - ch) * y / 100)
+        im = im.crop((left, top, left + cw, top + ch))
+    st.image(im, width="stretch")
+    st.caption(f"[Open {domain} in a new tab]({url}) only if you trust it.")
+
+
+def show_previews(sites: list[tuple], warm: bool = True, intro: str = "", zoom: bool = False):
     """sites: (domain, url, label[, level]). Shows a picture card for each website.
 
     The pictures are taken by a screenshot service and downloaded by the server,
     so the visitor's browser never loads the site itself. `warm` is kept for
-    compatibility and ignored.
+    compatibility and ignored. `zoom` adds a Zoom in button on each card; only use it
+    where the results stay on screen after a rerun (kept in session state).
     """
     if not sites:
         return
@@ -97,6 +121,9 @@ def show_previews(sites: list[tuple], warm: bool = True, intro: str = ""):
                     try:
                         st.image(img, width="stretch")
                         shown_ok = True
+                        if zoom and st.button("Zoom in", key=f"zoom_{url}", icon=":material/zoom_in:",
+                                              width="stretch"):
+                            zoom_dialog(domain, url, img)
                     except Exception:
                         pass  # a broken picture shouldn't break the page
                 if not shown_ok:
@@ -392,32 +419,37 @@ if company_mode:
             urls = [f"https://{d}" for d in companies]
             with st.spinner(f"Checking {len(companies)} website(s)..."):
                 results = checks.ping_many(urls)
-            levels, chart = {}, []
+            levels = {}
             for d, (ok, ms) in zip(companies, results):
-                if not ok:
-                    levels[d] = "high"
-                    st.error(f"{dot('high')} **{d}:** down, not responding or showing a server error",
-                             icon=":material/error:")
-                elif ms > 3000:
-                    levels[d] = "med"
-                    st.warning(f"{dot('med')} **{d}:** online but slow, took {ms} ms", icon=":material/warning:")
-                else:
-                    levels[d] = "ok"
-                    st.success(f"{dot('ok')} **{d}:** online, responded in {ms} ms", icon=":material/check_circle:")
-                if ms:
-                    chart.append({"Company": d, "Response time (ms)": ms})
+                levels[d] = "high" if not ok else "med" if ms > 3000 else "ok"
                 record_scan("Outage Radar", d, [{"level": levels[d], "title": "Website status"}])
-            legend(("high", "med", "ok"))
-            if chart:
-                st.bar_chart(pd.DataFrame(chart).set_index("Company"), horizontal=True, color="#1F4E8C")
             down = [d for d in companies if levels[d] == "high"]
-            outage_issue = bool(down or any(v == "med" for v in levels.values()))
             if down:
                 raise_priority(f"{dot('high')} {len(down)} company website(s) look down (Outage Radar): "
                                + ", ".join(f"[{d}](https://{d})" for d in down))
-            show_previews([(d, f"https://{d}", "See the site right now", levels[d]) for d in companies],
-                          intro="Each company's website right now. Handy for spotting a "
-                                "\"down for maintenance\" notice.")
+            # Kept so the results (and Zoom in) survive the page refreshing.
+            st.session_state.outage = {"companies": companies, "results": results, "levels": levels}
+
+        outage = st.session_state.get("outage")
+        if outage:
+            levels, chart = outage["levels"], []
+            for d, (ok, ms) in zip(outage["companies"], outage["results"]):
+                if levels[d] == "high":
+                    st.error(f"{dot('high')} **{d}:** down, not responding or showing a server error",
+                             icon=":material/error:")
+                elif levels[d] == "med":
+                    st.warning(f"{dot('med')} **{d}:** online but slow, took {ms} ms", icon=":material/warning:")
+                else:
+                    st.success(f"{dot('ok')} **{d}:** online, responded in {ms} ms", icon=":material/check_circle:")
+                if ms:
+                    chart.append({"Company": d, "Response time (ms)": ms})
+            legend(("high", "med", "ok"))
+            if chart:
+                st.bar_chart(pd.DataFrame(chart).set_index("Company"), horizontal=True, color="#1F4E8C")
+            outage_issue = any(v != "ok" for v in levels.values())
+            show_previews([(d, f"https://{d}", "See the site right now", levels[d]) for d in outage["companies"]],
+                          intro="Each company's website right now. Click **Zoom in** under a picture to look closer.",
+                          zoom=True)
 
         show_guide(guides.OUTAGE, expanded=outage_issue)
 

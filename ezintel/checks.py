@@ -638,9 +638,9 @@ def inspect_site(domain: str, brand_domain: str) -> dict:
 # visitor's browser never loads the lookalike site itself)
 # ---------------------------------------------------------------------------
 
-def screenshot_url(url: str, width: int = 800) -> str:
+def screenshot_url(url: str, width: int = 1280) -> str:
     """WordPress mShots: free, no key. First request queues it, later ones return the picture."""
-    return f"https://s.wordpress.com/mshots/v1/{quote(url, safe='')}?w={width}&h=600"
+    return f"https://s.wordpress.com/mshots/v1/{quote(url, safe='')}?w={width}&h={width * 3 // 4}"
 
 
 _SHOT_CACHE: dict[str, tuple[float, bytes | None]] = {}
@@ -678,7 +678,7 @@ def fetch_screenshot(url: str, tries: int = 6, wait: float = 3.0) -> bytes | Non
             time.sleep(wait)
     if img is None:
         try:
-            r = s.get(f"https://image.thum.io/get/width/800/crop/600/noanimate/{url}", timeout=25)
+            r = s.get(f"https://image.thum.io/get/width/1280/crop/960/noanimate/{url}", timeout=25)
             if _looks_like_real_shot(r):
                 img = r.content
         except requests.RequestException:
