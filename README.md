@@ -1,0 +1,37 @@
+# 🛡️ EZIntel — Passive Threat Intelligence
+
+A Streamlit app that checks websites for common security weak spots using **passive, legal checks only**
+(public certificate logs, DNS, WHOIS, public breach lists, and one normal page visit). It never probes,
+brute-forces or attacks a site. Only scan sites you own or are allowed to check.
+
+## Modes and tabs
+
+**🏢 Company Mode**
+1. **🚪 Back-Door Finder** — reads public certificate logs (crt.sh) for forgotten admin, login and test subdomains.
+2. **🚚 Supplier Watchdog** — grades a site A–F on its padlock certificate, HTTPS redirect, safety headers,
+   version leaks, cookie flags and SPF/DMARC email anti-spoofing.
+3. **🔑 Lost Key Alarm** — checks a company email against the free XposedOrNot breach database.
+4. **🔨 Scam-Smasher** — generates lookalike spellings of watchlist brands, checks which are live, and writes a takedown request.
+
+**🧑 Normal / Gamer Mode** — sketchy link checker (domain age + scam bait words), personal email leak check, game server status lights.
+
+The sidebar shows recent scans and high-risk alerts. Email addresses are masked in history.
+
+## Run locally
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+pytest -q
+```
+
+## Alerts
+High-risk findings go to the "Fix This First" banner and, if `ALERT_WEBHOOK_URL` is set in Streamlit secrets,
+to a Discord/Slack/Teams webhook. See `.streamlit/secrets.toml.example`.
+
+## Deploy on Streamlit Community Cloud
+1. Go to https://share.streamlit.io and sign in with GitHub.
+2. **Create app** → pick this repo, branch `main`, file `app.py`.
+3. Optional: add `ALERT_WEBHOOK_URL` under **Advanced settings → Secrets**.
+
+Scan history is stored in SQLite (`data/ezintel.db`). Streamlit Cloud resets the disk on restart, so history
+is temporary there until a hosted database is added.

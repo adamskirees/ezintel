@@ -1,0 +1,454 @@
+"""Passive security checks used by the EZIntel dashboard.
+
+Every check here either reads public records (certificate transparency logs,
+DNS, WHOIS, public breach lists) or makes the same single request an ordinary
+browser makes when it opens a home page. Nothing here probes, brute-forces or
+attacks a site.
+"""
+
+from __future__ import annotations
+
+import socket
+import ssl
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field, asdict
+from datetime import datetime, timezone
+from urllib.parse import quote
+
+import requests
+
+USER_AGENT = "EZIntel-PassiveScanner/1.0 (+passive checks only)"
+HTTP_TIMEOUT = 10
+
+HIGH_RISK_WORDS = ["admin", "login", "portal", "vpn", "db", "backup", "jenkins", "phpmyadmin", "cpanel"]
+MED_RISK_WORDS = ["test", "dev", "staging", "uat", "beta", "internal", "old", "demo"]
+GAMER_BAIT_WORDS = ["robux", "vbucks", "v-bucks", "nitro", "steam", "gift", "free", "claim", "login", "giveaway", "skins"]
+
+SECURITY_HEADERS = {
+    "strict-transport-security": ("med", "Tells browsers to always use the padlock (HTTPS)."),
+    "content-security-policy": ("med", "Limits which scripts can run, blocking many injection attacks."),
+    "x-frame-options": ("low", "Stops other sites from hiding your page inside theirs (clickjacking)."),
+    "x-content-type-options": ("low", "Stops browsers guessing file types in risky ways."),
+    "referrer-policy": ("low", "Controls how much of your page address is shared with other sites."),
+    "permissions-policy": ("low", "Limits access to camera, microphone and location."),
+}
+
+
+@dataclass
+class Finding:
+    level: str  # "high", "med", "low" or "ok"
+    title: str
+    what_happened: str
+    easy_fix: str = ""
+    category: str = "general"
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass
+class ScanResult:
+    target: str
+    findings: list[Finding] = field(default_factory=list)
+    extra: dict = field(default_factory=dict)
+
+    @property
+    def counts(self) -> dict:
+        out = {"high": 0, "med": 0, "low": 0, "ok": 0}
+        for f in self.findings:
+            out[f.level] = out.get(f.level, 0) + 1
+        return out
+
+    @property
+    def grade(self) -> str:
+        c = self.counts
+        if c["high"] >= 2:
+            return "F"
+        if c["high"] == 1:
+            return "D"
+        if c["med"] >= 3:
+            return "C"
+        if c["med"] >= 1:
+            return "B"
+        return "A"
+
+
+def clean_domain(raw: str) -> str:
+    """Turn 'https://www.Example.com/path?x=1' into 'www.example.com'."""
+    d = (raw or "").strip().lower()
+    for prefix in ("https://", "http://"):
+        if d.startswith(prefix):
+            d = d[len(prefix):]
+    d = d.split("/")[0].split("?")[0].split("#")[0]
+    d = d.split("@")[-1].split(":")[0]
+    return d.strip(".")
+
+
+def _session() -> requests.Session:
+    s = requests.Session()
+    s.headers["User-Agent"] = USER_AGENT
+    return s
+
+
+# ---------------------------------------------------------------------------
+# Website checks
+# ---------------------------------------------------------------------------
+
+def resolve(domain: str) -> str | None:
+    try:
+        return socket.gethostbyname(domain)
+    except (socket.gaierror, UnicodeError):
+        return None
+
+
+def check_tls_certificate(domain: str) -> list[Finding]:
+    ctx = ssl.create_default_context()
+    try:
+        with socket.create_connection((domain, 443), timeout=HTTP_TIMEOUT) as sock:
+            with ctx.wrap_socket(sock, server_hostname=domain) as tls:
+                cert = tls.getpeercert()
+                version = tls.version()
+    except ssl.SSLCertVerificationError as e:
+        return [Finding("high", "Padlock certificate is not trusted",
+                        f"Browsers will show a security warning: {e.verify_message}.",
+                        "Renew or reissue the SSL/TLS certificate (Let's Encrypt is free).", "tls")]
+    except (OSError, ssl.SSLError) as e:
+        return [Finding("high", "No working HTTPS padlock",
+                        f"We couldn't open a secure connection on port 443 ({type(e).__name__}).",
+                        "Turn on HTTPS with a valid certificate from your host or Let's Encrypt.", "tls")]
+
+    findings = []
+    expires = datetime.fromtimestamp(ssl.cert_time_to_seconds(cert["notAfter"]), tz=timezone.utc)
+    days_left = (expires - datetime.now(timezone.utc)).days
+    if days_left < 0:
+        findings.append(Finding("high", "Padlock certificate has expired",
+                                f"It expired {abs(days_left)} days ago.", "Renew the certificate today.", "tls"))
+    elif days_left < 14:
+        findings.append(Finding("med", f"Padlock certificate expires in {days_left} days",
+                                f"Expiry date: {expires:%d %b %Y}.", "Renew it now or turn on auto-renewal.", "tls"))
+    else:
+        findings.append(Finding("ok", "Padlock certificate is valid",
+                                f"Trusted certificate, expires {expires:%d %b %Y} ({days_left} days).", category="tls"))
+    if version in ("TLSv1", "TLSv1.1"):
+        findings.append(Finding("med", f"Old encryption version ({version})",
+                                "This version is retired and has known weaknesses.",
+                                "Ask your host to allow TLS 1.2 and 1.3 only.", "tls"))
+    return findings
+
+
+def check_http(domain: str) -> tuple[list[Finding], dict]:
+    """One normal page visit: redirect to HTTPS, security headers, version leaks."""
+    findings: list[Finding] = []
+    s = _session()
+    info: dict = {}
+
+    try:
+        r = s.get(f"http://{domain}", timeout=HTTP_TIMEOUT, allow_redirects=True)
+        if not r.url.startswith("https://"):
+            findings.append(Finding("med", "Plain HTTP doesn't redirect to HTTPS",
+                                    "Visitors typing your address may land on an unencrypted page.",
+                                    "Add a permanent (301) redirect from http:// to https://.", "http"))
+    except requests.RequestException:
+        pass  # many sites don't listen on port 80 at all, which is fine
+
+    try:
+        start = time.time()
+        r = s.get(f"https://{domain}", timeout=HTTP_TIMEOUT, allow_redirects=True)
+        info["response_ms"] = round((time.time() - start) * 1000)
+        info["status"] = r.status_code
+    except requests.RequestException as e:
+        findings.append(Finding("high", "Website didn't respond over HTTPS",
+                                f"{type(e).__name__} when loading https://{domain}.",
+                                "Check the site is up and the certificate is valid.", "http"))
+        return findings, info
+
+    headers = {k.lower(): v for k, v in r.headers.items()}
+    missing = [h for h in SECURITY_HEADERS if h not in headers]
+    for h in missing:
+        level, why = SECURITY_HEADERS[h]
+        findings.append(Finding(level, f"Missing safety header: {h}", why,
+                                f"Ask your web developer or host to add the '{h}' header.", "headers"))
+    if not missing:
+        findings.append(Finding("ok", "All recommended safety headers present", "Nice work!", category="headers"))
+
+    for h in ("server", "x-powered-by", "x-aspnet-version"):
+        val = headers.get(h, "")
+        if any(ch.isdigit() for ch in val):
+            findings.append(Finding("low", f"Software version shown publicly ({h}: {val})",
+                                    "Attackers use version numbers to look up known bugs.",
+                                    f"Hide or shorten the '{h}' header.", "headers"))
+
+    for cookie in r.cookies:
+        if not cookie.secure:
+            findings.append(Finding("low", f"Cookie '{cookie.name}' isn't marked Secure",
+                                    "It could be sent over an unencrypted connection.",
+                                    "Set the Secure flag on all cookies.", "headers"))
+    return findings, info
+
+
+def check_email_security(domain: str) -> list[Finding]:
+    """SPF and DMARC stop scammers sending email that looks like it's from you."""
+    try:
+        import dns.resolver
+    except ImportError:
+        return []
+    base = domain[4:] if domain.startswith("www.") else domain
+    findings = []
+
+    def txt(name: str) -> list[str]:
+        try:
+            return [b"".join(rr.strings).decode(errors="ignore") for rr in dns.resolver.resolve(name, "TXT", lifetime=8)]
+        except Exception:
+            return []
+
+    spf = [t for t in txt(base) if t.lower().startswith("v=spf1")]
+    dmarc = [t for t in txt(f"_dmarc.{base}") if t.lower().startswith("v=dmarc1")]
+
+    if not spf:
+        findings.append(Finding("med", "No SPF email record",
+                                "Anyone can send email pretending to be from this domain.",
+                                "Add an SPF TXT record listing your real mail senders.", "email"))
+    if not dmarc:
+        findings.append(Finding("med", "No DMARC email record",
+                                "Inboxes have no instructions for handling fake emails from this domain.",
+                                "Add a DMARC record, starting with p=none and moving to p=quarantine.", "email"))
+    elif "p=none" in dmarc[0].replace(" ", "").lower():
+        findings.append(Finding("low", "DMARC is in monitor-only mode (p=none)",
+                                "Fake emails are reported but still delivered.",
+                                "Move to p=quarantine or p=reject once reports look clean.", "email"))
+    if spf and dmarc and not findings:
+        findings.append(Finding("ok", "Email anti-spoofing (SPF + DMARC) set up", "Good protection against fake emails.",
+                                category="email"))
+    return findings
+
+
+def domain_age_days(domain: str) -> int | None:
+    try:
+        import whois
+        info = whois.whois(domain)
+        created = info.creation_date
+        if isinstance(created, list):
+            created = min(c for c in created if c)
+        if not created:
+            return None
+        return (datetime.now() - created.replace(tzinfo=None)).days
+    except Exception:
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Back-Door Finder: certificate transparency logs (public)
+# ---------------------------------------------------------------------------
+
+def rate_subdomain(name: str) -> str:
+    labels = name.lower().split(".")
+    words = "-".join(labels[:-2]) if len(labels) > 2 else ""
+    if any(w in words for w in HIGH_RISK_WORDS):
+        return "🔴 High Risk"
+    if any(w in words for w in MED_RISK_WORDS):
+        return "🟡 Medium Risk"
+    return "🟢 Normal"
+
+
+def find_subdomains(domain: str, limit: int = 500) -> list[dict]:
+    """Read crt.sh's public certificate log for *.domain."""
+    url = f"https://crt.sh/?q={quote('%.' + domain)}&output=json"
+    r = _session().get(url, timeout=30)
+    r.raise_for_status()
+    rows, seen = [], set()
+    for entry in sorted(r.json(), key=lambda x: x.get("entry_timestamp") or "", reverse=True):
+        for name in (entry.get("name_value") or "").split("\n"):
+            name = name.strip().lower().lstrip("*.")
+            if not name or name in seen or not name.endswith(domain):
+                continue
+            seen.add(name)
+            rows.append({"Subdomain": name,
+                         "Logged Date": (entry.get("entry_timestamp") or "")[:10],
+                         "Risk Badge": rate_subdomain(name)})
+            if len(rows) >= limit:
+                return rows
+    return rows
+
+
+def subdomain_findings(rows: list[dict]) -> list[Finding]:
+    high = [r["Subdomain"] for r in rows if r["Risk Badge"].startswith("🔴")]
+    med = [r["Subdomain"] for r in rows if r["Risk Badge"].startswith("🟡")]
+    out = []
+    if high:
+        out.append(Finding("high", f"{len(high)} sensitive-sounding subdomains in public logs",
+                           "Login/admin style addresses are listed publicly, e.g. " + ", ".join(high[:3]) + ".",
+                           "Confirm each one needs to be online, uses strong passwords and MFA, or put it behind a VPN.",
+                           "subdomains"))
+    if med:
+        out.append(Finding("med", f"{len(med)} test/dev subdomains in public logs",
+                           "Test sites are often forgotten and left unpatched, e.g. " + ", ".join(med[:3]) + ".",
+                           "Shut down old test sites or restrict them to staff only.", "subdomains"))
+    if not high and not med:
+        out.append(Finding("ok", "No risky-sounding subdomains found", "Public certificate records look clean.",
+                           category="subdomains"))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Full website scan
+# ---------------------------------------------------------------------------
+
+def scan_website(domain: str, include_subdomains: bool = True) -> ScanResult:
+    domain = clean_domain(domain)
+    result = ScanResult(target=domain)
+    ip = resolve(domain)
+    if not ip:
+        result.findings.append(Finding("high", "Domain doesn't resolve",
+                                       "This address doesn't point to any server.",
+                                       "Check the spelling, or your DNS settings.", "dns"))
+        return result
+    result.extra["ip"] = ip
+    result.findings += check_tls_certificate(domain)
+    http_findings, info = check_http(domain)
+    result.findings += http_findings
+    result.extra.update(info)
+    result.findings += check_email_security(domain)
+    if include_subdomains:
+        try:
+            rows = find_subdomains(domain[4:] if domain.startswith("www.") else domain)
+            result.extra["subdomains"] = rows
+            result.findings += subdomain_findings(rows)
+        except Exception as e:
+            result.extra["subdomain_error"] = str(e)
+    order = {"high": 0, "med": 1, "low": 2, "ok": 3}
+    result.findings.sort(key=lambda f: order.get(f.level, 9))
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Scam Hunter: lookalike ("evil twin") domains
+# ---------------------------------------------------------------------------
+
+HOMOGLYPHS = {"o": "0", "l": "1", "i": "1", "e": "3", "a": "4", "s": "5"}
+SCAM_SUFFIXES = ["-login", "-help", "-support", "-rewards", "-giftcard", "-track", "-parcel", "-secure", "-verify"]
+ALT_TLDS = ["com", "net", "org", "com.au", "net.au", "info", "online", "shop", "site", "xyz"]
+
+
+def lookalike_domains(domain: str, max_count: int = 60) -> list[str]:
+    domain = clean_domain(domain)
+    if domain.startswith("www."):
+        domain = domain[4:]
+    parts = domain.split(".")
+    if len(parts) >= 3 and parts[-2] in ("com", "net", "org", "gov", "edu"):
+        brand, tld = ".".join(parts[:-2]), ".".join(parts[-2:])
+    else:
+        brand, tld = ".".join(parts[:-1]), parts[-1]
+
+    cands: list[str] = []
+    for i, ch in enumerate(brand):
+        if ch in HOMOGLYPHS:
+            cands.append(brand[:i] + HOMOGLYPHS[ch] + brand[i + 1:] + "." + tld)
+    for i in range(len(brand) - 1):  # swapped neighbouring letters
+        swapped = brand[:i] + brand[i + 1] + brand[i] + brand[i + 2:]
+        if swapped != brand:
+            cands.append(swapped + "." + tld)
+    for i in range(len(brand)):  # missing letter
+        if len(brand) > 3:
+            cands.append(brand[:i] + brand[i + 1:] + "." + tld)
+    for suffix in SCAM_SUFFIXES:
+        cands.append(brand + suffix + ".com")
+    for alt in ALT_TLDS:
+        if alt != tld:
+            cands.append(brand + "." + alt)
+
+    out, seen = [], {domain}
+    for c in cands:
+        if c not in seen and not c.startswith(".") and "-." not in c:
+            seen.add(c)
+            out.append(c)
+    return out[:max_count]
+
+
+def hunt_lookalikes(domain: str, max_count: int = 60) -> list[dict]:
+    names = lookalike_domains(domain, max_count)
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        ips = list(pool.map(resolve, names))
+    return [{"Lookalike": n, "Active": ip is not None, "IP": ip or ""} for n, ip in zip(names, ips)]
+
+
+def takedown_report(fake: str, ip: str, brand: str) -> str:
+    return (
+        f"Subject: Phishing/Impersonation Takedown Request - {fake}\n\n"
+        f"Hello Abuse Team,\n\n"
+        f"The domain {fake} (IP: {ip}) was detected by EZIntel on {datetime.now():%Y-%m-%d} "
+        f"and appears to impersonate {brand}.\n"
+        f"Please investigate and suspend it if it is being used for phishing or fraud.\n\n"
+        f"Evidence: DNS resolution of {fake} to {ip}; name closely resembles {brand}.\n"
+    )
+
+
+def check_sketchy_link(raw: str) -> ScanResult:
+    domain = clean_domain(raw)
+    result = ScanResult(target=domain)
+    if any(w in domain for w in GAMER_BAIT_WORDS):
+        result.findings.append(Finding("med", "Classic scam bait words spotted",
+                                       f"'{domain}' uses words scammers love (free, gift, robux, nitro...).",
+                                       "Never type your game, Discord or email password on this site.", "link"))
+    ip = resolve(domain)
+    if not ip:
+        result.findings.append(Finding("ok", "This website doesn't exist (yet)",
+                                       "Nobody has switched this address on.", category="link"))
+        return result
+    result.extra["ip"] = ip
+    age = domain_age_days(domain)
+    result.extra["age_days"] = age
+    if age is None:
+        result.findings.append(Finding("med", "Couldn't confirm how old this site is",
+                                       "Age records are hidden or unavailable.",
+                                       "Be careful. Don't log in or download anything.", "link"))
+    elif age < 30:
+        result.findings.append(Finding("high", f"Brand-new website ({age} days old)",
+                                       "Real game and shopping sites are years old. Scammers make fresh ones.",
+                                       "Close the tab and warn your friends not to click it.", "link"))
+    elif age < 180:
+        result.findings.append(Finding("med", f"Fairly new website ({age} days old)",
+                                       "Newer sites deserve extra caution.",
+                                       "Check the address carefully before logging in.", "link"))
+    else:
+        result.findings.append(Finding("ok", f"Website has been around {age} days",
+                                       f"Active at IP {ip}. Age alone doesn't make it safe.", category="link"))
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Leak checker (XposedOrNot public API, free, no key)
+# ---------------------------------------------------------------------------
+
+def check_email_breaches(email: str) -> list[str] | None:
+    """Return the list of breach names, [] if none, or raise on API failure."""
+    email = email.strip()
+    url = f"https://api.xposedornot.com/v1/check-email/{quote(email)}"
+    r = _session().get(url, timeout=15)
+    if r.status_code == 404:
+        return []
+    r.raise_for_status()
+    data = r.json()
+    breaches = data.get("breaches") or [[]]
+    return list(breaches[0]) if breaches and isinstance(breaches[0], list) else list(breaches)
+
+
+def mask_email(email: str) -> str:
+    """For public history: 'jane.doe@corp.com' -> 'j***@corp.com'."""
+    if "@" not in email:
+        return "***"
+    user, dom = email.split("@", 1)
+    return (user[:1] or "*") + "***@" + dom
+
+
+# ---------------------------------------------------------------------------
+# Status radar
+# ---------------------------------------------------------------------------
+
+def ping(url: str) -> tuple[bool, int | None]:
+    start = time.time()
+    try:
+        _session().get(url, timeout=8)
+        return True, round((time.time() - start) * 1000)
+    except requests.RequestException:
+        return False, None
