@@ -31,6 +31,16 @@ pytest -q
 High-risk findings go to the "Fix This First" banner and, if `ALERT_WEBHOOK_URL` is set in Streamlit secrets,
 to a Discord/Slack/Teams webhook. See `.streamlit/secrets.toml.example`.
 
+## Owner-only full auto-scan
+The sidebar has an **Owner tools** box. Anyone with an access code can unlock **Run full auto-scan**, which runs
+Back-Door Finder, Supplier Watchdog, Scam-Smasher and Outage Radar on the whole watchlist and shows one summary table.
+
+To turn it on, add your codes to the app's Secrets (Streamlit Cloud: app menu, **Settings → Secrets**):
+```toml
+EZINTEL_ACCESS_CODES = ["a-long-code-only-you-know", "another-code-for-a-friend"]
+```
+Give each person their own code. Delete a code to remove that person's access. Without any codes, the feature stays off.
+
 ## Deploy on Streamlit Community Cloud
 1. Go to https://share.streamlit.io and sign in with GitHub.
 2. **Create app** → pick this repo, branch `main`, file `app.py`.

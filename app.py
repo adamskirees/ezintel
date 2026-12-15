@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from ezintel import checks
+from ezintel import access, autoscan
 from ezintel import games as games_db
 from ezintel import guides
 from ezintel.alerts import send_alert
@@ -211,8 +212,69 @@ with st.sidebar:
         legend()
     else:
         st.write("No scans yet. Results will show here.")
+    st.divider()
+    st.subheader("Owner tools")
+    if st.session_state.get("unlocked"):
+        st.success("Unlocked. The auto-scan is at the top of the page.", icon=":material/lock_open:")
+        if st.button("Lock again", icon=":material/lock:", width="stretch"):
+            st.session_state.unlocked = False
+            st.rerun()
+    elif not access.is_configured():
+        st.caption(":material/lock: Auto-scan is switched off. To turn it on, add `EZINTEL_ACCESS_CODES` "
+                   "to the app's Secrets (see the README).")
+    else:
+        with st.form("unlock", border=False):
+            code = st.text_input("Access code", type="password",
+                                 help="Only people given a code by the owner can run the auto-scan.")
+            if st.form_submit_button("Unlock", icon=":material/key:", width="stretch"):
+                fails = st.session_state.get("unlock_fails", 0)
+                if fails >= 5:
+                    st.error("Too many wrong tries. Reload the page to try again.")
+                elif access.check_code(code):
+                    st.session_state.unlocked = True
+                    st.session_state.unlock_fails = 0
+                    st.rerun()
+                else:
+                    st.session_state.unlock_fails = fails + 1
+                    st.error("That code didn't work.")
+
     st.caption("EZIntel only reads public records and makes normal page visits. "
                "Only scan sites you own or are allowed to check.")
+
+# --- OWNER-ONLY AUTO-SCAN (needs an access code from the sidebar) ---
+if st.session_state.get("unlocked"):
+    with st.container(border=True):
+        st.subheader(":material/bolt: Full auto-scan")
+        st.caption("Runs every business check (Back-Door Finder, Supplier Watchdog, Scam-Smasher and Outage Radar) "
+                   "on the whole watchlist in one go. Takes about a minute per company.")
+        st.write("**Watchlist:**", ", ".join(COMPANY_WATCHLIST))
+        if st.button("Run full auto-scan", type="primary", icon=":material/play_arrow:"):
+            all_rows = []
+            bar = st.progress(0.0, text="Starting...")
+            for i, company in enumerate(COMPANY_WATCHLIST):
+                bar.progress(i / len(COMPANY_WATCHLIST), text=f"Scanning {company} ({i + 1} of {len(COMPANY_WATCHLIST)})...")
+                rows = autoscan.scan_company(company)
+                for r in rows:
+                    record_scan(f"Auto-scan: {r['Check']}", company, r["Findings"])
+                all_rows += rows
+            bar.progress(1.0, text="Done!")
+            st.session_state.autoscan = all_rows
+            red = [r for r in all_rows if r["Level"] == "high"]
+            if red:
+                raise_priority(f"{dot('high')} Auto-scan found {len(red)} red-dot result(s): "
+                               + "; ".join(f"{r['Company']} ({r['Check']})" for r in red[:5]),
+                               "\n".join(f"- {r['Company']} / {r['Check']}: {r['Result']}" for r in red))
+        rows = st.session_state.get("autoscan")
+        if rows:
+            df = pd.DataFrame([{k: v for k, v in r.items() if k != "Findings"} for r in rows])
+            order_rank = {"high": 0, "med": 1, "low": 2, "ok": 3}
+            df = df.sort_values("Level", key=lambda c: c.map(order_rank), kind="stable")
+            styled, order = dot_table(df)
+            st.dataframe(styled, column_order=order, hide_index=True, width="stretch")
+            legend()
+            st.download_button("Download auto-scan report (CSV)", df.to_csv(index=False).encode("utf-8"),
+                               "ezintel_autoscan.csv", "text/csv", icon=":material/download:", on_click="ignore")
+            st.caption("Open the matching tab below for full details on any result.")
 
 # ==============================================================================
 # MODE 1: COMPANY MODE (5 TABS)

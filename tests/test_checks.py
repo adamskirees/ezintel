@@ -101,3 +101,12 @@ def test_find_game():
     assert find_game("minecraf")[0][0] == "Minecraft"
     assert find_game("https://www.example-game.com/play")[0] == ("www.example-game.com", "https://www.example-game.com")
     assert find_game("zzzzqqq") == (None, [])
+
+
+def test_access_codes(monkeypatch):
+    from ezintel import access
+    monkeypatch.setenv("EZINTEL_ACCESS_CODES", "alpha-123, beta-456")
+    assert access.check_code("alpha-123")
+    assert access.check_code(" beta-456 ")
+    assert not access.check_code("alpha")
+    assert not access.check_code("")
