@@ -446,12 +446,19 @@ def mask_email(email: str) -> str:
 # ---------------------------------------------------------------------------
 
 def ping(url: str) -> tuple[bool, int | None]:
+    """(online, response time in ms). A 5xx server error counts as down."""
     start = time.time()
     try:
-        _session().get(url, timeout=8)
-        return True, round((time.time() - start) * 1000)
+        r = _session().get(url, timeout=8)
+        ms = round((time.time() - start) * 1000)
+        return r.status_code < 500, ms
     except requests.RequestException:
         return False, None
+
+
+def ping_many(urls: list[str]) -> list[tuple[bool, int | None]]:
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        return list(pool.map(ping, urls))
 
 
 # ---------------------------------------------------------------------------

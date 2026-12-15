@@ -154,3 +154,29 @@ EZIntel makes a list of these sneaky spellings, checks which ones exist, and pee
 through their website's contact or security page, or report it to
 [Scamwatch](https://www.scamwatch.gov.au/report-a-scam).
 """
+
+OUTAGE = """
+**What does this check do?**
+
+It knocks on each company's website and times how long it takes to answer, like ringing a doorbell
+and counting until someone opens the door. 🚪
+
+- :green[●] **Online:** the website answered quickly.
+- :yellow[●] **Slow:** it answered, but took more than 3 seconds. People might give up waiting.
+- :red[●] **Down:** it didn't answer, or answered with a "server broken" error.
+
+---
+
+**If a company looks down or slow:**
+
+1. **Check again in a minute.** Websites sometimes have a quick hiccup.
+2. **Look at the picture.** If it says "down for maintenance", they probably know about it already.
+3. **Check it's not just you.** If every website on the list looks down, it might be your internet
+   (or ours!), not them.
+4. **If it's YOUR company,** tell whoever looks after the website (your IT team or web host), and say
+   what time you noticed. If customers can't reach you, post an update on your social media.
+5. **If it's a supplier or partner,** check their social media or status page before calling them,
+   and expect deliveries or online orders to be a bit delayed.
+
+**Being down doesn't always mean hacked.** Most outages are just broken servers, busy times or updates.
+"""

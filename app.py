@@ -140,14 +140,15 @@ with st.sidebar:
                "Only scan sites you own or are allowed to check.")
 
 # ==============================================================================
-# MODE 1: COMPANY MODE (4 TABS)
+# MODE 1: COMPANY MODE (5 TABS)
 # ==============================================================================
 if company_mode:
-    tab1, tab2, tab3, tab4 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5 = st.tabs([
         ":material/travel_explore: Back-Door Finder",
         ":material/local_shipping: Supplier Watchdog",
         ":material/key: Lost Key Alarm",
         ":material/gpp_bad: Scam-Smasher",
+        ":material/monitor_heart: Outage Radar",
     ])
 
     # --- TAB 1: BACK-DOOR FINDER ---
@@ -377,6 +378,49 @@ if company_mode:
 
         show_guide(guides.SCAM_SMASHER, expanded=scam_issue)
 
+    # --- TAB 5: OUTAGE RADAR (same idea as Game Status, for companies) ---
+    with tab5:
+        outage_issue = False
+        st.header("Outage Radar")
+        st.caption("Is a company's website up, slow or down right now? Checks the watchlist plus any you add.")
+        extra = st.text_area("Add more company websites (one per line, optional)",
+                             placeholder="e.g.\ncommbank.com.au\ntelstra.com.au", height=90)
+        extra_domains = [checks.clean_domain(x) for x in extra.splitlines() if checks.clean_domain(x)]
+        companies = list(dict.fromkeys(COMPANY_WATCHLIST + extra_domains))[:20]
+        st.write("**Checking:**", ", ".join(companies))
+        if st.button("Check companies", type="primary", icon=":material/wifi:"):
+            urls = [f"https://{d}" for d in companies]
+            with st.spinner(f"Checking {len(companies)} website(s)..."):
+                results = checks.ping_many(urls)
+            levels, chart = {}, []
+            for d, (ok, ms) in zip(companies, results):
+                if not ok:
+                    levels[d] = "high"
+                    st.error(f"{dot('high')} **{d}:** down, not responding or showing a server error",
+                             icon=":material/error:")
+                elif ms > 3000:
+                    levels[d] = "med"
+                    st.warning(f"{dot('med')} **{d}:** online but slow, took {ms} ms", icon=":material/warning:")
+                else:
+                    levels[d] = "ok"
+                    st.success(f"{dot('ok')} **{d}:** online, responded in {ms} ms", icon=":material/check_circle:")
+                if ms:
+                    chart.append({"Company": d, "Response time (ms)": ms})
+                record_scan("Outage Radar", d, [{"level": levels[d], "title": "Website status"}])
+            legend(("high", "med", "ok"))
+            if chart:
+                st.bar_chart(pd.DataFrame(chart).set_index("Company"), horizontal=True, color="#1F4E8C")
+            down = [d for d in companies if levels[d] == "high"]
+            outage_issue = bool(down or any(v == "med" for v in levels.values()))
+            if down:
+                raise_priority(f"{dot('high')} {len(down)} company website(s) look down (Outage Radar): "
+                               + ", ".join(f"[{d}](https://{d})" for d in down))
+            show_previews([(d, f"https://{d}", "See the site right now", levels[d]) for d in companies],
+                          intro="Each company's website right now. Handy for spotting a "
+                                "\"down for maintenance\" notice.")
+
+        show_guide(guides.OUTAGE, expanded=outage_issue)
+
 # ==============================================================================
 # MODE 2: NORMAL / GAMER MODE
 # ==============================================================================
@@ -447,9 +491,9 @@ else:
                 ok, ms = checks.ping(url)
                 game_level[game] = "ok" if ok else "high"
                 if ok:
-                    st.success(f"**{game}:** online, responded in {ms} ms", icon=":material/check_circle:")
+                    st.success(f"{dot('ok')} **{game}:** online, responded in {ms} ms", icon=":material/check_circle:")
                 else:
-                    st.error(f"**{game}:** not responding or very slow", icon=":material/error:")
+                    st.error(f"{dot('high')} **{game}:** not responding or very slow", icon=":material/error:")
             show_previews([(game, url, "See the site right now", game_level[game]) for game, url in games.items()],
                           intro="Each game's website right now. Handy for spotting a "
                                 "\"down for maintenance\" notice.")
