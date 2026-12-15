@@ -180,3 +180,67 @@ and counting until someone opens the door. 🚪
 
 **Being down doesn't always mean hacked.** Most outages are just broken servers, busy times or updates.
 """
+
+SPIKE = """
+**What's a lag spike?**
+
+Imagine asking a friend a question. Normally they answer straight away. A **lag spike** is when they
+suddenly take ages to answer, then go back to normal. Websites do the same thing.
+
+**A :yellow[●] spike does NOT mean the site is broken or hacked.** It just means it was slow for a moment.
+
+---
+
+**If you see ONE spike:**
+
+1. **Don't panic.** 🙂 One spike of a couple of seconds is a normal blip. Busy times (like a big sale or a
+   new game update) and even your own Wi-Fi can cause it.
+2. **Watch again in a few minutes.** Press **Watch for lag spikes** again. If the line is back to normal,
+   it was just a blip and you're done.
+
+**If spikes KEEP happening, or the site goes :red[●] red:**
+
+1. **Look at the line graph.** Is the line slowly climbing higher and higher? That can mean the site is
+   struggling and might crash soon.
+2. **Check the calendar below** to see if this happens on the same days or times. That's a pattern.
+3. **Check it's not just you.** If every site spikes at the same time, it's probably your internet.
+
+**If it's YOUR store or website:** tell whoever runs your website (your IT person or web host). Tell them
+the time it happened and how slow it got. The screenshot of the graph helps!
+
+**If it's someone else's store or a game:** there's nothing you need to fix. Big companies have their own
+teams watching their sites. Check their social media or status page if you need to know what's going on.
+"""
+
+CALENDAR = """
+**How do I read the calendar?**
+
+Each little square is one day. Think of it like a sticker chart for how each website behaved:
+
+- :green[●] **Green:** up and working all day. 🎉
+- :yellow[●] **Yellow:** slow at least once that day.
+- :red[●] **Red:** crashed (went down) at least once that day.
+- **Grey:** nobody checked that day, so we don't know.
+
+Hover over a square to see exactly what happened.
+
+---
+
+**Looking for patterns (be a detective 🕵️):**
+
+1. **Same weekday?** If a store goes red every Friday, maybe it can't handle busy weekend shoppers.
+   The "which day of the week" chart shows this.
+2. **Same time of year?** Lots of red around sales, holidays or a big game update is common.
+3. **Getting worse?** More yellow and red squares each week means the site may be heading for a big crash.
+
+**What to do with a pattern:**
+
+- **If it's YOUR store:** show the calendar to whoever runs your website, and say which days are
+  the problem. They might need a bigger server for busy days.
+- **If it's a supplier or a store you use:** plan around it. For example, don't leave important orders until
+  the day it usually crashes.
+- **If it's a game:** now you know when it usually goes down, like update days, so you can plan your
+  gaming around it. 🎮
+
+**More checks = a better calendar.** The 24/7 scans fill it in every 3 hours, and every check you run adds to it.
+"""

@@ -391,6 +391,7 @@ def monitor_section(targets: dict[str, str], kind: str, noun: str):
     for p in recent[-6:][::-1]:
         st.markdown(f"{dot('med')} **{p['company']}** spiked to {p['ms']} ms (normally {p['normal']} ms) on "
                     f"{p['at'].astimezone(outage_history.TZ):%a %d %b, %-I:%M %p}")
+    show_guide(guides.SPIKE, expanded=bool((watch and watch["spikes"]) or recent))
 
     # --- OUTAGE HISTORY CALENDAR ---
     st.subheader(":material/calendar_month: Outage history calendar")
@@ -414,6 +415,7 @@ def monitor_section(targets: dict[str, str], kind: str, noun: str):
         st.caption(f"{dot('ok')} No crashes or slowdowns logged in the last 4 weeks.")
     else:
         st.caption("Nothing logged yet. Every check, and the 24/7 scans, add to this log.")
+    show_guide(guides.CALENDAR, expanded=bool(per_day is not None and per_day.values.sum() > 0))
 
 
 def show_findings(findings):
