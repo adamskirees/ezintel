@@ -452,3 +452,175 @@ def ping(url: str) -> tuple[bool, int | None]:
         return True, round((time.time() - start) * 1000)
     except requests.RequestException:
         return False, None
+
+
+# ---------------------------------------------------------------------------
+# Lookalike follow-through: one normal page visit, no scripts run
+# ---------------------------------------------------------------------------
+
+PARKED_MARKERS = [
+    "domain is for sale", "domain may be for sale", "buy this domain", "this domain is parked",
+    "parked free", "parkingcrew", "sedoparking", "sedo.com", "bodis.com", "dan.com", "afternic",
+    "hugedomains", "godaddy.com/domainsearch", "domain parking", "related searches", "is available for purchase",
+]
+PLACEHOLDER_MARKERS = [
+    "coming soon", "under construction", "welcome to nginx", "apache2 ubuntu default page",
+    "it works!", "default web site page", "index of /", "cpanel", "website is under maintenance",
+]
+SCAM_WORDS = ["verify your account", "confirm your details", "payment failed", "parcel", "delivery fee",
+              "redelivery", "gift card", "prize", "winner", "suspended", "unusual activity", "update your billing"]
+
+
+def _brand_word(domain: str) -> str:
+    d = clean_domain(domain)
+    d = d[4:] if d.startswith("www.") else d
+    return d.split(".")[0].split("-")[0]
+
+
+def _registrable(domain: str) -> str:
+    parts = clean_domain(domain).split(".")
+    if len(parts) >= 3 and parts[-2] in ("com", "net", "org", "gov", "edu"):
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
+
+
+class _PageParser:
+    """Minimal HTML reader: title, visible text, forms, password boxes. No scripts are run."""
+
+    def __init__(self, html: str):
+        from html.parser import HTMLParser
+
+        outer = self
+        self.title, self.text, self.forms, self.password_fields, self.links = "", [], 0, 0, 0
+
+        class P(HTMLParser):
+            skip = 0
+            in_title = False
+
+            def handle_starttag(self, tag, attrs):
+                a = dict(attrs)
+                if tag in ("script", "style", "noscript"):
+                    self.skip += 1
+                elif tag == "title":
+                    self.in_title = True
+                elif tag == "form":
+                    outer.forms += 1
+                elif tag == "input" and (a.get("type") or "").lower() == "password":
+                    outer.password_fields += 1
+                elif tag == "a":
+                    outer.links += 1
+
+            def handle_endtag(self, tag):
+                if tag in ("script", "style", "noscript") and self.skip:
+                    self.skip -= 1
+                elif tag == "title":
+                    self.in_title = False
+
+            def handle_data(self, data):
+                if self.in_title:
+                    outer.title += data
+                elif not self.skip and data.strip():
+                    outer.text.append(data.strip())
+
+        try:
+            P().feed(html)
+        except Exception:
+            pass
+        self.title = " ".join(self.title.split())[:150]
+        self.visible = " ".join(self.text)
+
+
+def _fetch_page(domain: str, max_bytes: int = 500_000):
+    s = _session()
+    last_err = None
+    for scheme in ("https", "http"):
+        try:
+            r = s.get(f"{scheme}://{domain}", timeout=HTTP_TIMEOUT, allow_redirects=True, stream=True)
+            body = r.raw.read(max_bytes, decode_content=True) or b""
+            r.close()
+            return r, body.decode(r.encoding or "utf-8", errors="ignore"), scheme
+        except requests.RequestException as e:
+            last_err = e
+    raise last_err or requests.RequestException("no response")
+
+
+def inspect_site(domain: str, brand_domain: str) -> dict:
+    """Visit a lookalike once (like a browser with scripts off) and judge what's on it.
+
+    Returns a dict with verdict, level ("high", "med", "low" or "ok"), reasons and page details.
+    """
+    domain = clean_domain(domain)
+    brand_reg = _registrable(brand_domain)
+    brand_word = _brand_word(brand_domain)
+    out = {"domain": domain, "final_url": "", "status": None, "title": "", "words": 0,
+           "has_login_form": False, "verdict": "", "level": "low", "reasons": []}
+
+    try:
+        r, html, scheme = _fetch_page(domain)
+    except requests.RequestException as e:
+        out.update(verdict="🔌 Registered, but no website", level="low",
+                   reasons=[f"The address exists but no web page answered ({type(e).__name__}). "
+                            "It could still be used for scam emails, or switched on later."])
+        return out
+
+    page = _PageParser(html)
+    text_l = (page.visible + " " + page.title).lower()
+    html_l = html.lower()
+    final_host = clean_domain(r.url)
+    out.update(final_url=r.url, status=r.status_code, title=page.title,
+               words=len(page.visible.split()), has_login_form=page.password_fields > 0)
+    reasons = out["reasons"]
+    if scheme == "http":
+        reasons.append("No working HTTPS padlock.")
+
+    # 1. Redirects to the real brand: almost always the brand protecting its own name.
+    if final_host == brand_reg or final_host.endswith("." + brand_reg):
+        out.update(verdict="✅ Owned by the brand (redirects to the official site)", level="ok")
+        reasons.append(f"Sends visitors to {r.url}, the official site.")
+        return out
+
+    if final_host != domain and _registrable(final_host) != _registrable(domain):
+        reasons.append(f"Redirects to a different website: {final_host}.")
+
+    brand_mentioned = brand_word and len(brand_word) > 3 and brand_word in text_l
+    scam_hits = [w for w in SCAM_WORDS if w in text_l]
+
+    # 2. Login form or brand + scam wording on a site that isn't the brand: likely phishing.
+    if page.password_fields and (brand_mentioned or scam_hits):
+        out.update(verdict="🚨 Likely phishing: asks for a password", level="high")
+        reasons.append("Has a password box" + (f" and mentions '{brand_word}'." if brand_mentioned else "."))
+        if scam_hits:
+            reasons.append("Uses scam wording: " + ", ".join(scam_hits[:4]) + ".")
+        return out
+    if brand_mentioned and scam_hits:
+        out.update(verdict="🚨 Suspicious: uses the brand name with scam wording", level="high")
+        reasons.append(f"Mentions '{brand_word}' and uses: " + ", ".join(scam_hits[:4]) + ".")
+        return out
+
+    # 3. Parked or for sale.
+    if any(m in html_l for m in PARKED_MARKERS):
+        out.update(verdict="🅿️ Parked / for sale", level="low")
+        reasons.append("Looks like a domain-parking or for-sale page, not a real business.")
+        return out
+
+    # 4. Empty or placeholder.
+    if r.status_code >= 400:
+        out.update(verdict=f"📭 Error page (HTTP {r.status_code})", level="low")
+        reasons.append("The server answered with an error instead of content.")
+        return out
+    if out["words"] < 40 or any(m in text_l for m in PLACEHOLDER_MARKERS):
+        out.update(verdict="📭 Empty or placeholder page", level="low")
+        reasons.append(f"Only {out['words']} words of visible text. Could be set up later, so keep watching.")
+        return out
+
+    # 5. Real content that isn't the brand.
+    if page.password_fields:
+        out.update(verdict="⚠️ Has a login form: check it by hand", level="med")
+        reasons.append("Asks for a password but doesn't name the brand. Could be unrelated, or a scam.")
+    elif brand_mentioned:
+        out.update(verdict="⚠️ Has content that mentions the brand", level="med")
+        reasons.append(f"Mentions '{brand_word}'. Could be a reseller, fan site or impersonation.")
+    else:
+        out.update(verdict="ℹ️ Real website, probably unrelated", level="low")
+        reasons.append(f"{out['words']} words of content that don't mention '{brand_word}'.")
+    return out

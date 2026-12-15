@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pandas as pd
 import streamlit as st
 
@@ -84,7 +86,7 @@ with st.sidebar:
             hdf[["ts", "kind", "target", "grade", "high", "med"]].rename(
                 columns={"ts": "When (UTC)", "kind": "Check", "target": "Target", "grade": "Grade",
                          "high": "🔴", "med": "🟡"}),
-            hide_index=True, use_container_width=True,
+            hide_index=True, width="stretch",
         )
     else:
         st.write("No scans yet. Results will show here.")
@@ -143,7 +145,7 @@ if company_mode:
                 badge_filter = st.multiselect("Show:", ["🔴 High Risk", "🟡 Medium Risk", "🟢 Normal"],
                                               default=["🔴 High Risk", "🟡 Medium Risk"])
                 shown = df[df["Risk Badge"].isin(badge_filter)] if badge_filter else df
-                st.dataframe(shown, use_container_width=True, hide_index=True)
+                st.dataframe(shown, width="stretch", hide_index=True)
                 csv = df.to_csv(index=False).encode("utf-8")
                 st.download_button("📥 Download Evidence Report (CSV)", csv, "ezintel_backdoor_report.csv", "text/csv")
 
@@ -218,32 +220,69 @@ if company_mode:
     # --- TAB 4: SCAM-SMASHER ---
     with tab4:
         st.header("🔨 Scam-Smasher (Evil-Twin Hunter & Takedown Writer)")
-        st.write("Generates lookalike spellings of each watchlist domain and checks which ones are switched on.")
+        st.write("Generates lookalike spellings of each watchlist domain, checks which ones are switched on, "
+                 "then visits each live one (scripts off) to judge whether it's the brand, parked, empty or a scam.")
         st.write("**Watchlist:**", ", ".join(COMPANY_WATCHLIST))
         if st.button("🔍 Hunt for Aussie Brand Evil-Twins"):
-            found_any = False
+            level_rank = {"high": 0, "med": 1, "low": 2, "ok": 3}
+            flagged = []  # (level, domain, url, verdict) across all brands, for the priority banner
             for brand in COMPANY_WATCHLIST:
                 with st.spinner(f"Checking lookalikes of {brand}..."):
                     rows = checks.hunt_lookalikes(brand)
                 active = [r for r in rows if r["Active"]]
+                with st.spinner(f"Inspecting {len(active)} live lookalike(s) of {brand}..."):
+                    with ThreadPoolExecutor(max_workers=8) as pool:
+                        reports = list(pool.map(lambda r: checks.inspect_site(r["Lookalike"], brand), active))
+                for r, rep in zip(active, reports):
+                    rep["ip"] = r["IP"]
+                reports.sort(key=lambda x: level_rank.get(x["level"], 9))
                 record_scan("Scam-Smasher", brand,
-                            [{"level": "med", "title": f"Active lookalike: {r['Lookalike']}"} for r in active])
-                st.subheader(f"{brand}: {len(active)} active lookalike(s) out of {len(rows)} checked")
-                for r in active:
-                    found_any = True
-                    plain_english_alert(
-                        "med", f"Active Lookalike Domain: {r['Lookalike']}",
-                        f"This lookalike is registered and points to IP {r['IP']}. It may be harmless "
-                        "(owned by the brand itself) or a scam.",
-                        "Open it carefully in a safe browser. If it impersonates the brand, send the takedown report below.")
-                    st.text_area(f"📋 Takedown Report for {r['Lookalike']}:",
-                                 checks.takedown_report(r["Lookalike"], r["IP"], brand), height=180)
+                            [{"level": x["level"], "title": f"{x['domain']}: {x['verdict']}"} for x in reports])
+
+                st.subheader(f"{brand}: {len(active)} live lookalike(s) out of {len(rows)} checked")
+                if reports:
+                    table = pd.DataFrame([{
+                        "Link": x["final_url"] or f"https://{x['domain']}",
+                        "Lookalike": x["domain"],
+                        "Verdict": x["verdict"],
+                        "Page title": x["title"],
+                        "Words": x["words"],
+                        "Login form": "Yes" if x["has_login_form"] else "",
+                        "IP": x["ip"],
+                    } for x in reports])
+                    st.dataframe(table, width="stretch", hide_index=True,
+                                 column_config={"Link": st.column_config.LinkColumn("Open ↗", display_text="Open ↗")})
+
+                for x in reports:
+                    url = x["final_url"] or f"https://{x['domain']}"
+                    link = f"[{x['domain']}]({url})"
+                    details = " ".join(x["reasons"])
+                    if x["level"] in ("high", "med"):
+                        flagged.append((x["level"], x["domain"], url, x["verdict"]))
+                        plain_english_alert(
+                            x["level"], f"{x['verdict']}: {x['domain']}",
+                            f"{link} (IP {x['ip']}). {details}",
+                            "Check it in a safe browser. If it impersonates the brand, send the takedown report below.")
+                        st.text_area(f"📋 Takedown Report for {x['domain']}:",
+                                     checks.takedown_report(x["domain"], x["ip"], brand)
+                                     + f"Page title: {x['title'] or '(none)'}\nFindings: {details}\n",
+                                     height=200, key=f"takedown_{x['domain']}")
+                    else:
+                        st.markdown(f"- {x['verdict']}: {link}. {details}")
                 with st.expander(f"All lookalikes checked for {brand}"):
-                    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
-            if found_any:
-                raise_priority("Active lookalike domains spotted for your watchlist brands (Scam-Smasher).")
+                    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+
+            if flagged:
+                flagged.sort(key=lambda f: level_rank[f[0]])
+                links = ", ".join(f"[{d}]({u})" for _, d, u, _ in flagged[:6])
+                more = f" and {len(flagged) - 6} more" if len(flagged) > 6 else ""
+                raise_priority(
+                    f"{len(flagged)} suspicious lookalike domain(s) spotted (Scam-Smasher): {links}{more}. "
+                    "⚠️ Open with care: these may be scam sites.",
+                    "\n".join(f"- {d} ({v}): {u}" for _, d, u, v in flagged),
+                )
             else:
-                st.success("All clear! None of the lookalike domains are active.")
+                st.success("All clear! No live lookalike looks suspicious. Parked and empty ones are listed above.")
 
 # ==============================================================================
 # MODE 2: NORMAL / GAMER MODE

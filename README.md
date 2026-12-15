@@ -11,7 +11,7 @@ brute-forces or attacks a site. Only scan sites you own or are allowed to check.
 2. **🚚 Supplier Watchdog** — grades a site A–F on its padlock certificate, HTTPS redirect, safety headers,
    version leaks, cookie flags and SPF/DMARC email anti-spoofing.
 3. **🔑 Lost Key Alarm** — checks a company email against the free XposedOrNot breach database.
-4. **🔨 Scam-Smasher** — generates lookalike spellings of watchlist brands, checks which are live, and writes a takedown request.
+4. **🔨 Scam-Smasher** — generates lookalike spellings of watchlist brands, checks which are live, visits each live one (scripts off) to judge whether it is the brand, parked, empty or likely phishing, and writes a takedown request. Suspicious ones are linked in the "Fix This First" banner.
 
 **🧑 Normal / Gamer Mode** — sketchy link checker (domain age + scam bait words), personal email leak check, game server status lights.
 

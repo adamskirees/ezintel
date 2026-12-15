@@ -41,3 +41,48 @@ def test_subdomain_findings():
     rows = [{"Subdomain": "admin.x.com", "Risk Badge": "🔴 High Risk"}]
     assert checks.subdomain_findings(rows)[0].level == "high"
     assert checks.subdomain_findings([])[0].level == "ok"
+
+
+class _FakeResp:
+    def __init__(self, url, status=200):
+        self.url, self.status_code = url, status
+
+
+def _inspect(monkeypatch, html, url="https://ausp0st.com.au/", status=200, fail=False):
+    import requests
+
+    def fake_fetch(domain, max_bytes=500_000):
+        if fail:
+            raise requests.ConnectionError("refused")
+        return _FakeResp(url, status), html, "https"
+
+    monkeypatch.setattr(checks, "_fetch_page", fake_fetch)
+    return checks.inspect_site("ausp0st.com.au", "auspost.com.au")
+
+
+def test_inspect_no_website(monkeypatch):
+    assert _inspect(monkeypatch, "", fail=True)["verdict"].startswith("🔌")
+
+
+def test_inspect_redirects_to_brand(monkeypatch):
+    assert _inspect(monkeypatch, "<p>hi</p>", url="https://auspost.com.au/")["level"] == "ok"
+
+
+def test_inspect_phishing(monkeypatch):
+    html = ("<title>AusPost</title><p>Auspost parcel: delivery fee unpaid. Verify your account.</p>"
+            "<form><input type='password'></form>")
+    r = _inspect(monkeypatch, html)
+    assert r["level"] == "high" and r["has_login_form"]
+
+
+def test_inspect_parked(monkeypatch):
+    assert _inspect(monkeypatch, "<p>This domain is for sale! Buy this domain today.</p>")["verdict"].startswith("🅿️")
+
+
+def test_inspect_empty(monkeypatch):
+    assert _inspect(monkeypatch, "<title>x</title><script>lots of js</script><p>Coming soon</p>")["verdict"].startswith("📭")
+
+
+def test_inspect_unrelated(monkeypatch):
+    html = "<p>" + "We sell handmade pottery in Hobart. " * 20 + "</p>"
+    assert _inspect(monkeypatch, html)["verdict"].startswith("ℹ️")
