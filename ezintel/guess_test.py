@@ -17,10 +17,10 @@ HTML = """
   .modes {display:flex; gap:8px; margin-bottom:10px;}
   .modes button {flex:1; padding:8px; border:1px solid #CBD9EC; background:#F5F8FC; border-radius:8px;
                  font-size:15px; cursor:pointer; color:#14243B;}
-  .modes button.on {background:#1F4E8C; color:#fff; border-color:#1F4E8C; font-weight:600;}
+  .modes button.on {background:#4509AE; color:#fff; border-color:#4509AE; font-weight:600;}
   .row {display:flex; gap:8px;}
   input {flex:1; font-size:18px; padding:10px 12px; border:1px solid #CBD9EC; border-radius:8px; outline:none;}
-  input:focus {border-color:#1F4E8C;}
+  input:focus {border-color:#4509AE;}
   input.hide {-webkit-text-security: disc;}
   .eye {padding:0 12px; border:1px solid #CBD9EC; background:#F5F8FC; border-radius:8px; cursor:pointer; font-size:14px;}
   .private {font-size:13px; color:#1E8E3E; margin:6px 0 12px;}

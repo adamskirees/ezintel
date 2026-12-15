@@ -1,5 +1,8 @@
 """Look and feel: page styling, branded header and footer."""
 
+import base64
+import os
+
 import streamlit as st
 
 VERSION = "1.2"
@@ -44,14 +47,22 @@ def dot_table(df, level_col: str = "Level", dot_col: str = "\u00A0"):
     order = [c for c in df.columns if c != level_col]
     return df.style.apply(paint, axis=1), order
 
-LOGO_SVG = """
-<svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <path d="M20 3 L34 8 V19 C34 28 28 34.5 20 37 C12 34.5 6 28 6 19 V8 Z" fill="#1F4E8C"/>
-  <path d="M20 7 L30.5 10.8 V19.2 C30.5 26 26.2 31 20 33.2 Z" fill="#2E6FBF"/>
-  <path d="M14 20.5 L18.3 24.8 L26.5 15.8" fill="none" stroke="#FFFFFF" stroke-width="3"
-        stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
-"""
+ASSETS = os.path.join(os.path.dirname(__file__), "..", "assets")
+
+
+def asset(name: str) -> str:
+    """Path to an image in assets/ (logo.png, logo_business.png, icon_personal.png, ...)."""
+    return os.path.join(ASSETS, name)
+
+
+def mode_icon(mode: str) -> str:
+    """Logo icon for a mode: headphones for personal (gamer) mode, tie for business, both for the welcome screen."""
+    return asset({"business": "icon_business.png", "personal": "icon_personal.png"}.get(mode, "icon_full.png"))
+
+
+def _data_uri(path: str) -> str:
+    with open(path, "rb") as f:
+        return "data:image/png;base64," + base64.b64encode(f.read()).decode()
 
 CSS = """
 <style>
@@ -62,11 +73,12 @@ CSS = """
               padding: 0.9rem 1.2rem; border:1px solid #DCE3EC; border-radius:10px;
               background: linear-gradient(90deg, #F5F8FC 0%, #FFFFFF 100%); margin-bottom: 1rem;}
   .ez-brand {display:flex; align-items:center; gap:0.8rem;}
+  .ez-logo {width:52px; height:52px; border-radius:10px; display:block;}
   .ez-name {font-size:1.55rem; font-weight:700; color:#14243B; letter-spacing:-0.01em; line-height:1.1;}
   .ez-tag {font-size:0.9rem; color:#5A6B82; margin-top:2px;}
   .ez-pills {display:flex; gap:0.4rem; flex-wrap:wrap;}
   .ez-pill {font-size:0.75rem; font-weight:600; padding:0.25rem 0.6rem; border-radius:999px;
-            background:#E8EFF8; color:#1F4E8C; border:1px solid #CBD9EC; white-space:nowrap;}
+            background:#EFE8FB; color:#4509AE; border:1px solid #D9C9F5; white-space:nowrap;}
 
   h2 {font-weight:650 !important; color:#14243B; letter-spacing:-0.01em;}
   [data-baseweb="tab-list"] {gap: 0.25rem; border-bottom:1px solid #DCE3EC;}
@@ -93,12 +105,12 @@ def apply_style() -> None:
     st.markdown(_flat(CSS), unsafe_allow_html=True)
 
 
-def header(mode_label: str) -> None:
+def header(mode_label: str, mode: str = "welcome") -> None:
     st.markdown(_flat(
         f"""
         <div class="ez-header">
           <div class="ez-brand">
-            {LOGO_SVG}
+            <img src="{_data_uri(mode_icon(mode))}" alt="EZIntel logo" class="ez-logo">
             <div>
               <div class="ez-name">EZIntel</div>
               <div class="ez-tag">Passive threat intelligence for Australian organisations</div>

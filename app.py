@@ -9,11 +9,13 @@ from ezintel import games as games_db
 from ezintel import guess_test
 from ezintel import guides
 from ezintel.alerts import send_alert
-from ezintel.theme import apply_style, dot, dot_table, footer, header, legend
+from ezintel.theme import apply_style, asset, mode_icon, dot, dot_table, footer, header, legend
 from ezintel.storage import record_scan, recent_scans
 
 # 1. PAGE SETUP & BRANDING (styling lives in ezintel/theme.py)
-st.set_page_config(page_title="EZIntel | Passive Threat Intelligence", page_icon=":material/shield:", layout="wide")
+_mode_now = ("business" if st.session_state.get("business") else "personal") if st.session_state.get("mode_chosen") else "welcome"
+st.set_page_config(page_title="EZIntel | Passive Threat Intelligence", page_icon=mode_icon(_mode_now), layout="wide")
+st.logo(mode_icon(_mode_now), size="large")
 apply_style()
 header_slot = st.empty()
 
@@ -47,18 +49,22 @@ def _choose_mode(business: bool):
 if not st.session_state.get("mode_chosen"):
     with header_slot.container():
         header("Welcome")
-    st.markdown("### Welcome to EZIntel")
-    st.write("EZIntel checks websites, links and email addresses for common security problems, using only "
-             "public information. To show you the right tools, tell us:")
+    logo_col, intro_col = st.columns([1, 3], vertical_alignment="center")
+    logo_col.image(asset("logo.png"), width=220)
+    intro_col.markdown("### Welcome to EZIntel")
+    intro_col.write("EZIntel checks websites, links and email addresses for common security problems, using only "
+                    "public information. To show you the right tools, tell us:")
     st.markdown("#### Are you here for yourself or a business?")
     me, biz = st.columns(2)
     with me.container(border=True):
-        st.markdown("**:material/person: For myself**")
+        st.image(asset("icon_personal.png"), width=72)
+        st.markdown("**For myself**")
         st.caption("Check a sketchy link, see if your email was in a data leak, or find out if a game is down.")
         st.button("I'm here for myself", on_click=_choose_mode, args=(False,), type="primary",
                   width="stretch", key="welcome_me")
     with biz.container(border=True):
-        st.markdown("**:material/business: For a business**")
+        st.image(asset("icon_business.png"), width=72)
+        st.markdown("**For a business**")
         st.caption("Check your company's websites, suppliers, leaked staff emails, scam lookalike sites and outages.")
         st.button("I run a business", on_click=_choose_mode, args=(True,), type="primary",
                   width="stretch", key="welcome_biz")
@@ -87,7 +93,8 @@ else:
     st.caption("**Personal tools:** suspicious link checks, personal email leak checks and game status.")
 
 with header_slot.container():
-    header((st.session_state.get("biz_name") or "Business mode") if company_mode else "Personal mode")
+    header((st.session_state.get("biz_name") or "Business mode") if company_mode else "Personal mode",
+           "business" if company_mode else "personal")
 
 if company_mode and st.session_state.pop("new_subscriber", False) and "pass" in st.query_params:
     st.success("**You're subscribed!** Bookmark this page now: the link has your subscriber pass in it, so you can "
@@ -734,7 +741,7 @@ if company_mode:
                     chart.append({"Company": d, "Response time (ms)": ms})
             legend(("high", "med", "ok"))
             if chart:
-                st.bar_chart(pd.DataFrame(chart).set_index("Company"), horizontal=True, color="#1F4E8C")
+                st.bar_chart(pd.DataFrame(chart).set_index("Company"), horizontal=True, color="#4509AE")
             outage_issue = any(v != "ok" for v in levels.values())
             show_previews([(d, f"https://{d}", "See the site right now", levels[d]) for d in outage["companies"]],
                           intro="Each company's website right now. Click **Zoom in** under a picture to look closer.",
