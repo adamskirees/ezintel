@@ -325,7 +325,10 @@ with st.sidebar:
     st.divider()
     st.subheader("Owner tools")
     if st.session_state.get("unlocked"):
-        st.success("Unlocked. The auto-scan is at the top of the page.", icon=":material/lock_open:")
+        st.toggle("Show auto-scan panels", key="show_autoscan",
+                  help="Shows Full auto-scan and Overnight scans at the top of the page. Turn off to save space.")
+        st.caption("Unlocked. " + ("The panels are at the top of the page." if st.session_state.get("show_autoscan")
+                                   else "Turn on the switch above to see the auto-scan."))
         if st.button("Lock again", icon=":material/lock:", width="stretch"):
             st.session_state.unlocked = False
             st.rerun()
@@ -352,7 +355,7 @@ with st.sidebar:
                "Only scan sites you own or are allowed to check.")
 
 # --- OWNER-ONLY AUTO-SCAN (needs an access code from the sidebar) ---
-if st.session_state.get("unlocked"):
+if st.session_state.get("unlocked") and st.session_state.get("show_autoscan"):
     with st.container(border=True):
         st.subheader(":material/bolt: Full auto-scan")
         st.caption("Runs every business check (Back-Door Finder, Supplier Watchdog, Scam-Smasher and Outage Radar) "
