@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from ezintel import checks
+from ezintel import guides
 from ezintel.alerts import send_alert
 from ezintel.theme import apply_style, footer, header
 from ezintel.storage import record_scan, recent_scans
@@ -68,48 +69,15 @@ def plain_english_alert(level, title, what_happened, easy_fix=""):
         st.success(f"**{title}**\n\n* **Status:** {what_happened}", icon=":material/check_circle:")
 
 
+def show_guide(text: str, expanded: bool = False):
+    with st.expander(guides.TITLE, icon=":material/help:", expanded=expanded):
+        st.markdown(text)
+
+
 def show_findings(findings):
     for f in findings:
         plain_english_alert(f.level, f.title, f.what_happened, f.easy_fix)
 
-
-BACKDOOR_GUIDE = """
-**First, don't panic. 🙂**
-
-Think of a website like a big school. The main website is the front door. A **subdomain** is
-another door into the same school, like `admin.yourschool.com` or `test.yourschool.com`.
-
-When a website gets its padlock (the little lock in your browser), the door's name is written in a
-giant public notebook that anyone can read. EZIntel reads that notebook.
-
-**🔴 "High risk" only means the door has an important-sounding name**, like *admin*, *login*, *vpn*
-or *backup*. It's like a door with a sign saying "Teachers' Room". It does **not** mean the door is
-open or broken. It just means it's worth checking that it's locked.
-
----
-
-**If it's YOUR website (you own it or look after it):**
-
-1. **Make a list.** Download the report and go through the 🔴 doors one by one.
-2. **Ask "do we still use this?"** Old test or backup sites are like a door nobody uses any more.
-   If nobody needs it, ask whoever runs your website to close it for good.
-3. **Lock the important doors properly.** Admin, login and VPN pages need a strong password
-   **plus** a second check, like a code sent to your phone (this is called MFA).
-4. **Hide staff-only doors.** If only your team uses a page, it shouldn't be open to the whole
-   internet. Your IT person can put it behind a VPN or only let in your office's internet address.
-5. **Run the scan again** after fixing things, and once a month after that.
-
-**If it's SOMEONE ELSE'S website (like the example watchlist):**
-
-1. **Look, don't touch.** Don't try to log in, guess passwords or poke at those pages. Reading the
-   public notebook is fine. Trying the door handle is not, and can be against the law.
-2. **If something looks really wrong, tell them nicely.** Look for a "security" or "contact" page on
-   their website, or email their security team. If you can't find anyone, you can report it to the
-   Australian Cyber Security Centre at [cyber.gov.au](https://www.cyber.gov.au/report-and-recover/report).
-
-**Not sure? Ask a grown-up or an IT person** to look at the report with you. That's what
-the Download button is for.
-"""
 
 DEFAULT_WATCHLIST = ["auspost.com.au", "woolworths.com.au", "bunnings.com.au", "bondscouriers.com.au"]
 COMPANY_WATCHLIST = [checks.clean_domain(custom_target)] if custom_target.strip() else DEFAULT_WATCHLIST
@@ -198,12 +166,11 @@ if company_mode:
             st.download_button("Download report (CSV)", csv, "ezintel_backdoor_report.csv", "text/csv",
                                icon=":material/download:", on_click="ignore")
 
-        with st.expander("What do I do now? (the simple version)", icon=":material/help:",
-                         expanded=bool(high_count or med_count)):
-            st.markdown(BACKDOOR_GUIDE)
+        show_guide(guides.BACKDOOR, expanded=bool(high_count or med_count))
 
     # --- TAB 2: SUPPLIER WATCHDOG ---
     with tab2:
+        supplier_issue = False
         st.header("Supplier Watchdog")
         st.caption("Grades a website A to F on its certificate, HTTPS configuration, security headers and email anti-spoofing records.")
         partner_domain = st.text_input("Website to assess",
@@ -215,6 +182,7 @@ if company_mode:
             with st.spinner(f"Checking {clean}..."):
                 result = checks.scan_website(clean, include_subdomains=include_subs)
             grade = result.grade
+            supplier_issue = grade != "A"
             record_scan("Supplier Watchdog", clean, [f.to_dict() for f in result.findings], grade)
 
             colour = {"A": st.success, "B": st.success, "C": st.warning}.get(grade, st.error)
@@ -242,8 +210,11 @@ if company_mode:
             st.download_button("Download report (CSV)", report.to_csv(index=False).encode("utf-8"), file_name=f"ezintel_{clean}_report.csv", mime="text/csv",
                                icon=":material/download:", on_click="ignore")
 
+        show_guide(guides.SUPPLIER, expanded=supplier_issue)
+
     # --- TAB 3: LOST KEY ALARM ---
     with tab3:
+        lost_key_issue = False
         st.header("Lost Key Alarm")
         st.caption("Checks whether a company email address appears in known public data breaches (XposedOrNot).")
         corp_email = st.text_input("Company email address", "security@bondscouriers.com.au")
@@ -261,6 +232,7 @@ if company_mode:
                     level = "high" if breaches else "ok"
                     record_scan("Lost Key Alarm", masked,
                                 [{"level": level, "title": f"{len(breaches)} breach(es)"}])
+                    lost_key_issue = bool(breaches)
                     if breaches:
                         raise_priority(f"`{masked}` appeared in {len(breaches)} public data breach(es) (Lost Key Alarm).")
                         plain_english_alert(
@@ -271,8 +243,11 @@ if company_mode:
                         plain_english_alert("ok", "Zero Public Breaches Found",
                                             "This email did not appear in public breach lists.")
 
+        show_guide(guides.LOST_KEY, expanded=lost_key_issue)
+
     # --- TAB 4: SCAM-SMASHER ---
     with tab4:
+        scam_issue = False
         st.header("Scam-Smasher")
         st.caption("Detects lookalike domains impersonating your brand, reviews each live one, and drafts takedown requests.")
         st.write("**Watchlist:**", ", ".join(COMPANY_WATCHLIST))
@@ -325,6 +300,7 @@ if company_mode:
                 with st.expander(f"All lookalikes checked for {brand}"):
                     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
+            scam_issue = bool(flagged)
             if flagged:
                 flagged.sort(key=lambda f: level_rank[f[0]])
                 links = ", ".join(f"[{d}]({u})" for _, d, u, _ in flagged[:6])
@@ -336,6 +312,8 @@ if company_mode:
                 )
             else:
                 st.success("All clear! No live lookalike looks suspicious. Parked and empty ones are listed above.")
+
+        show_guide(guides.SCAM_SMASHER, expanded=scam_issue)
 
 # ==============================================================================
 # MODE 2: NORMAL / GAMER MODE
