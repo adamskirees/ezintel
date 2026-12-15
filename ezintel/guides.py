@@ -14,7 +14,7 @@ another door into the same school, like `admin.yourschool.com` or `test.yourscho
 When a website gets its padlock (the little lock in your browser), the door's name is written in a
 giant public notebook that anyone can read. EZIntel reads that notebook.
 
-**🔴 "High risk" only means the door has an important-sounding name**, like *admin*, *login*, *vpn*
+**A :red[●] red dot only means the door has an important-sounding name**, like *admin*, *login*, *vpn*
 or *backup*. It's like a door with a sign saying "Teachers' Room". It does **not** mean the door is
 open or broken. It just means it's worth checking that it's locked.
 
@@ -22,7 +22,7 @@ open or broken. It just means it's worth checking that it's locked.
 
 **If it's YOUR website (you own it or look after it):**
 
-1. **Make a list.** Download the report and go through the 🔴 doors one by one.
+1. **Make a list.** Download the report and go through the :red[●] red doors one by one.
 2. **Ask "do we still use this?"** Old test or backup sites are like a door nobody uses any more.
    If nobody needs it, ask whoever runs your website to close it for good.
 3. **Lock the important doors properly.** Admin, login and VPN pages need a strong password
@@ -53,7 +53,7 @@ website, the way anyone walking past could, and gives it a grade from **A** (gre
 **What the checks mean, in kid words:**
 
 - **Padlock certificate:** the little lock in your browser. It keeps what you type secret, like
-  passing a note in a sealed envelope instead of on a postcard. If it's missing or expired, that's 🔴.
+  passing a note in a sealed envelope instead of on a postcard. If it's missing or expired, that gets a :red[●] red dot.
 - **Redirect to HTTPS:** if someone types the address without the lock, does the website send
   them to the locked version? It should.
 - **Safety headers:** extra rules the website gives your browser, like "don't let other sites
@@ -67,7 +67,7 @@ website, the way anyone walking past could, and gives it a grade from **A** (gre
 
 **If it's YOUR website:**
 
-1. **Start with the 🔴 red items.** Those matter most. Then 🟡 yellow, then the blue ones.
+1. **Start with the :red[●] red items.** Those matter most. Then :yellow[●] yellow, then :blue[●] blue.
 2. **Give the list to whoever runs your website** (your web developer or hosting company).
    Each finding has a "Recommended fix" they will understand. Download the report and send it.
 3. **Most fixes are quick.** Padlocks can be free (Let's Encrypt), and headers and email
@@ -127,12 +127,12 @@ EZIntel makes a list of these sneaky spellings, checks which ones exist, and pee
 
 **What the verdicts mean:**
 
-- ✅ **Owned by the brand:** the real company bought it to protect themselves. All good.
-- 🅿️ **Parked / for sale:** someone owns the name but there's no real website. Keep an eye on it.
-- 🔌 **No website** or 📭 **empty page:** nothing there yet. Could be switched on later.
-- ⚠️ **Mentions the brand** or **has a login form:** might be fine, might be a trick. A grown-up
+- :green[●] **Owned by the brand:** the real company bought it to protect themselves. All good.
+- :blue[●] **Parked / for sale:** someone owns the name but there's no real website. Keep an eye on it.
+- :blue[●] **No website** or **empty page:** nothing there yet. Could be switched on later.
+- :yellow[●] **Mentions the brand** or **has a login form:** might be fine, might be a trick. A grown-up
   should look at it.
-- 🚨 **Likely phishing:** it pretends to be the brand and asks for a password. That's the costume
+- :red[●] **Likely phishing:** it pretends to be the brand and asks for a password. That's the costume
   trick in action!
 
 ---
@@ -140,14 +140,14 @@ EZIntel makes a list of these sneaky spellings, checks which ones exist, and pee
 **If it's YOUR brand:**
 
 1. **Don't type anything into the fake site.** Not your name, not a password, nothing. Just look.
-2. **Report 🚨 sites.** Copy the takedown request EZIntel wrote and send it to the company that
+2. **Report :red[●] red sites.** Copy the takedown request EZIntel wrote and send it to the company that
    sold the web address (the "registrar") or the hosting company. You can also report it to
    [Scamwatch](https://www.scamwatch.gov.au/report-a-scam) and the
    [ACSC](https://www.cyber.gov.au/report-and-recover/report).
 3. **Warn your customers.** Tell them the real address, and that you'll never ask for passwords by
    email or text.
 4. **Think about buying the closest lookalikes yourself,** so scammers can't. That's what a lot of
-   the ✅ ones are.
+   the :green[●] green ones are.
 5. **Check again every week or two.** New fakes pop up all the time.
 
 **If it's SOMEONE ELSE'S brand:** don't visit or poke at the fake site. Tell the real company

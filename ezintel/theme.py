@@ -2,7 +2,47 @@
 
 import streamlit as st
 
-VERSION = "1.1"
+VERSION = "1.2"
+
+# Coloured dots (a plain text circle coloured with CSS/Markdown, not an emoji).
+DOT = "\u25CF"
+LEVELS = {
+    "high": ("red", "#D93025", "Fix this first"),
+    "med": ("yellow", "#D4A000", "Worth checking soon"),
+    "low": ("blue", "#1F6FD1", "Small improvement, or just so you know"),
+    "ok": ("green", "#1E8E3E", "All good"),
+}
+
+
+def dot(level: str) -> str:
+    """Markdown for a coloured dot, for alerts, labels and captions."""
+    return f":{LEVELS.get(level, LEVELS['low'])[0]}[{DOT}]"
+
+
+def dot_html(level: str) -> str:
+    return f'<span style="color:{LEVELS.get(level, LEVELS["low"])[1]}">{DOT}</span>'
+
+
+def legend(levels=("high", "med", "low", "ok")) -> None:
+    """The key that explains what each dot colour means."""
+    st.caption("**Key:** " + " &nbsp;&nbsp; ".join(f"{dot(l)} {LEVELS[l][2]}" for l in levels))
+
+
+def dot_table(df, level_col: str = "Level", dot_col: str = "\u00A0"):
+    """Put a coloured dot column first, coloured by level_col, and hide level_col.
+
+    Returns (styler, column_order) for st.dataframe.
+    """
+    df = df.copy()
+    df.insert(0, dot_col, DOT)
+    colours = {k: v[1] for k, v in LEVELS.items()}
+
+    def paint(row):
+        c = colours.get(row[level_col], colours["low"])
+        return [f"color: {c}; font-size: 1.1em" if col == dot_col else "" for col in row.index]
+
+    order = [c for c in df.columns if c != level_col]
+    return df.style.apply(paint, axis=1), order
 
 LOGO_SVG = """
 <svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -100,7 +140,7 @@ def preview_grid(items: list[dict]) -> None:
         chips.append(
             f'<div class="ez-peek">'
             f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer nofollow">{escape(it["domain"])}</a>'
-            f'<span class="ez-verdict">{escape(it["verdict"])}</span>'
+            f'<span class="ez-verdict">{dot_html(it.get("level", "low"))} {escape(it["verdict"])}</span>'
             f'<div class="ez-shot"><img src="{escape(it["shot"], quote=True)}" loading="lazy" '
             f'referrerpolicy="no-referrer" alt="Screenshot of {escape(it["domain"], quote=True)}">'
             f'<small>Screenshot by WordPress mShots. If you see a loading picture, hover again in a few seconds.</small></div>'

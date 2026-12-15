@@ -245,10 +245,10 @@ def rate_subdomain(name: str) -> str:
     labels = name.lower().split(".")
     words = "-".join(labels[:-2]) if len(labels) > 2 else ""
     if any(w in words for w in HIGH_RISK_WORDS):
-        return "🔴 High Risk"
+        return "high"
     if any(w in words for w in MED_RISK_WORDS):
-        return "🟡 Medium Risk"
-    return "🟢 Normal"
+        return "med"
+    return "ok"
 
 
 def find_subdomains(domain: str, limit: int = 500) -> list[dict]:
@@ -265,15 +265,15 @@ def find_subdomains(domain: str, limit: int = 500) -> list[dict]:
             seen.add(name)
             rows.append({"Subdomain": name,
                          "Logged Date": (entry.get("entry_timestamp") or "")[:10],
-                         "Risk Badge": rate_subdomain(name)})
+                         "Level": rate_subdomain(name)})
             if len(rows) >= limit:
                 return rows
     return rows
 
 
 def subdomain_findings(rows: list[dict]) -> list[Finding]:
-    high = [r["Subdomain"] for r in rows if r["Risk Badge"].startswith("🔴")]
-    med = [r["Subdomain"] for r in rows if r["Risk Badge"].startswith("🟡")]
+    high = [r["Subdomain"] for r in rows if r["Level"] == "high"]
+    med = [r["Subdomain"] for r in rows if r["Level"] == "med"]
     out = []
     if high:
         out.append(Finding("high", f"{len(high)} sensitive-sounding subdomains in public logs",
@@ -558,7 +558,7 @@ def inspect_site(domain: str, brand_domain: str) -> dict:
     try:
         r, html, scheme = _fetch_page(domain)
     except requests.RequestException as e:
-        out.update(verdict="🔌 Registered, but no website", level="low",
+        out.update(verdict="Registered, but no website", level="low",
                    reasons=[f"The address exists but no web page answered ({type(e).__name__}). "
                             "It could still be used for scam emails, or switched on later."])
         return out
@@ -575,7 +575,7 @@ def inspect_site(domain: str, brand_domain: str) -> dict:
 
     # 1. Redirects to the real brand: almost always the brand protecting its own name.
     if final_host == brand_reg or final_host.endswith("." + brand_reg):
-        out.update(verdict="✅ Owned by the brand (redirects to the official site)", level="ok")
+        out.update(verdict="Owned by the brand (redirects to the official site)", level="ok")
         reasons.append(f"Sends visitors to {r.url}, the official site.")
         return out
 
@@ -587,41 +587,41 @@ def inspect_site(domain: str, brand_domain: str) -> dict:
 
     # 2. Login form or brand + scam wording on a site that isn't the brand: likely phishing.
     if page.password_fields and (brand_mentioned or scam_hits):
-        out.update(verdict="🚨 Likely phishing: asks for a password", level="high")
+        out.update(verdict="Likely phishing: asks for a password", level="high")
         reasons.append("Has a password box" + (f" and mentions '{brand_word}'." if brand_mentioned else "."))
         if scam_hits:
             reasons.append("Uses scam wording: " + ", ".join(scam_hits[:4]) + ".")
         return out
     if brand_mentioned and scam_hits:
-        out.update(verdict="🚨 Suspicious: uses the brand name with scam wording", level="high")
+        out.update(verdict="Suspicious: uses the brand name with scam wording", level="high")
         reasons.append(f"Mentions '{brand_word}' and uses: " + ", ".join(scam_hits[:4]) + ".")
         return out
 
     # 3. Parked or for sale.
     if any(m in html_l for m in PARKED_MARKERS):
-        out.update(verdict="🅿️ Parked / for sale", level="low")
+        out.update(verdict="Parked / for sale", level="low")
         reasons.append("Looks like a domain-parking or for-sale page, not a real business.")
         return out
 
     # 4. Empty or placeholder.
     if r.status_code >= 400:
-        out.update(verdict=f"📭 Error page (HTTP {r.status_code})", level="low")
+        out.update(verdict=f"Error page (HTTP {r.status_code})", level="low")
         reasons.append("The server answered with an error instead of content.")
         return out
     if out["words"] < 40 or any(m in text_l for m in PLACEHOLDER_MARKERS):
-        out.update(verdict="📭 Empty or placeholder page", level="low")
+        out.update(verdict="Empty or placeholder page", level="low")
         reasons.append(f"Only {out['words']} words of visible text. Could be set up later, so keep watching.")
         return out
 
     # 5. Real content that isn't the brand.
     if page.password_fields:
-        out.update(verdict="⚠️ Has a login form: check it by hand", level="med")
+        out.update(verdict="Has a login form: check it by hand", level="med")
         reasons.append("Asks for a password but doesn't name the brand. Could be unrelated, or a scam.")
     elif brand_mentioned:
-        out.update(verdict="⚠️ Has content that mentions the brand", level="med")
+        out.update(verdict="Has content that mentions the brand", level="med")
         reasons.append(f"Mentions '{brand_word}'. Could be a reseller, fan site or impersonation.")
     else:
-        out.update(verdict="ℹ️ Real website, probably unrelated", level="low")
+        out.update(verdict="Real website, probably unrelated", level="low")
         reasons.append(f"{out['words']} words of content that don't mention '{brand_word}'.")
     return out
 

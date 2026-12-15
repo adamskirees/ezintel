@@ -6,7 +6,7 @@ import streamlit as st
 from ezintel import checks
 from ezintel import guides
 from ezintel.alerts import send_alert
-from ezintel.theme import apply_style, footer, header, preview_grid
+from ezintel.theme import apply_style, dot, dot_table, footer, header, legend, preview_grid
 from ezintel.storage import record_scan, recent_scans
 
 # 1. PAGE SETUP & BRANDING (styling lives in ezintel/theme.py)
@@ -59,6 +59,7 @@ st.divider()
 
 # --- HELPER: PLAIN-ENGLISH TRANSLATOR ---
 def plain_english_alert(level, title, what_happened, easy_fix=""):
+    title = f"{dot(level)} {title}"
     if level == "high":
         st.error(f"**{title}**\n\n* **What we found:** {what_happened}\n* **Recommended fix:** {easy_fix}", icon=":material/error:")
     elif level == "med":
@@ -69,8 +70,8 @@ def plain_english_alert(level, title, what_happened, easy_fix=""):
         st.success(f"**{title}**\n\n* **Status:** {what_happened}", icon=":material/check_circle:")
 
 
-def show_previews(sites: list[tuple[str, str, str]], warm: bool = True, intro: str = ""):
-    """sites: (domain, url, label). Hovering a chip shows a screenshot of the site."""
+def show_previews(sites: list[tuple], warm: bool = True, intro: str = ""):
+    """sites: (domain, url, label[, level]). Hovering a chip shows a screenshot of the site."""
     if not sites:
         return
     if warm:
@@ -78,7 +79,8 @@ def show_previews(sites: list[tuple[str, str, str]], warm: bool = True, intro: s
             list(pool.map(lambda x: checks.warm_screenshot(x[1]), sites))
     st.markdown("**Website previews.** " + (intro or "Hover over a site to see a picture of it. "
                 "The picture is taken by a screenshot service, so you never visit the site itself."))
-    preview_grid([{"domain": d, "url": u, "verdict": label, "shot": checks.screenshot_url(u)} for d, u, label in sites])
+    preview_grid([{"domain": x[0], "url": x[1], "verdict": x[2], "level": x[3] if len(x) > 3 else "low",
+                   "shot": checks.screenshot_url(x[1])} for x in sites])
 
 
 def show_guide(text: str, expanded: bool = False):
@@ -102,13 +104,13 @@ with st.sidebar:
         hdf = pd.DataFrame(history)
         c1, c2 = st.columns(2)
         c1.metric("Scans run", len(hdf))
-        c2.metric("High-risk alerts", int((hdf["high"] > 0).sum()))
-        st.dataframe(
-            hdf[["ts", "kind", "target", "grade", "high", "med"]].rename(
-                columns={"ts": "When (UTC)", "kind": "Check", "target": "Target", "grade": "Grade",
-                         "high": "High", "med": "Medium"}),
-            hide_index=True, width="stretch",
-        )
+        c2.metric(f"{dot('high')} alerts", int((hdf["high"] > 0).sum()))
+        hdf["Level"] = ["high" if h else "med" if m else "low" if lo else "ok"
+                        for h, m, lo in zip(hdf["high"], hdf["med"], hdf["low"])]
+        styled, order = dot_table(hdf[["Level", "ts", "kind", "target", "grade"]].rename(
+            columns={"ts": "When (UTC)", "kind": "Check", "target": "Target", "grade": "Grade"}))
+        st.dataframe(styled, column_order=order, hide_index=True, width="stretch")
+        legend()
     else:
         st.write("No scans yet. Results will show here.")
     st.caption("EZIntel only reads public records and makes normal page visits. "
@@ -148,38 +150,43 @@ if company_mode:
             st.session_state.backdoor_df = pd.DataFrame(all_results) if all_results else None
             st.session_state.backdoor_warm = True
             if all_results:
-                n_high = int((st.session_state.backdoor_df["Risk Badge"] == "🔴 High Risk").sum())
+                n_high = int((st.session_state.backdoor_df["Level"] == "high").sum())
                 if n_high:
-                    raise_priority(f"Spotted **{n_high} High-Risk** login/admin subdomains in public logs (Back-Door Finder).")
+                    raise_priority(f"{dot('high')} Spotted **{n_high}** admin/login style subdomains in public logs (Back-Door Finder).")
 
         # Results are kept in session state so the filter below doesn't wipe them.
         df = st.session_state.get("backdoor_df")
         high_count = med_count = 0
         if df is not None:
-            high_count = int((df["Risk Badge"] == "🔴 High Risk").sum())
-            med_count = int((df["Risk Badge"] == "🟡 Medium Risk").sum())
+            high_count = int((df["Level"] == "high").sum())
+            med_count = int((df["Level"] == "med").sum())
             if high_count:
                 plain_english_alert(
-                    "high", f"Found {high_count} High-Risk Public Subdomains",
+                    "high", f"Found {high_count} admin/login style subdomains",
                     "Sensitive-sounding pages (like admin or login portals) showed up in public internet records. "
                     "This is based on the name only. It doesn't prove anything is broken.",
                     "Read \"What do I do now?\" below.")
             elif med_count:
-                plain_english_alert("med", f"Found {med_count} Test/Dev Subdomains",
+                plain_english_alert("med", f"Found {med_count} test/dev subdomains",
                                     "Test sites are often forgotten and left unpatched.",
                                     "Read \"What do I do now?\" below.")
             else:
-                plain_english_alert("ok", "No High-Risk Subdomains Flagged", "Public certificate records look clean!")
+                plain_english_alert("ok", "Nothing worrying in the subdomain names", "Public certificate records look clean!")
 
-            badge_filter = st.multiselect("Show", ["🔴 High Risk", "🟡 Medium Risk", "🟢 Normal"],
-                                          default=["🔴 High Risk", "🟡 Medium Risk"])
-            shown = df[df["Risk Badge"].isin(badge_filter)] if badge_filter else df
-            st.dataframe(shown, width="stretch", hide_index=True)
+            st.write("Show:")
+            f1, f2, f3, _ = st.columns([1, 1, 1, 5])
+            wanted = [lvl for lvl, col, default in (("high", f1, True), ("med", f2, True), ("ok", f3, False))
+                      if col.checkbox(dot(lvl), value=default, key=f"bd_show_{lvl}")]
+            shown = df[df["Level"].isin(wanted)] if wanted else df
+            styled, order = dot_table(shown)
+            st.dataframe(styled, column_order=order, width="stretch", hide_index=True)
+            legend(("high", "med", "ok"))
             # Previews for the risky ones (capped, so we don't ask for hundreds of pictures).
-            risky = shown[shown["Risk Badge"] != "🟢 Normal"].head(24)
-            show_previews([(r["Subdomain"], f"https://{r['Subdomain']}", r["Risk Badge"]) for _, r in risky.iterrows()],
+            risky = shown[shown["Level"] != "ok"].head(24)
+            show_previews([(r["Subdomain"], f"https://{r['Subdomain']}", r["Company"], r["Level"])
+                           for _, r in risky.iterrows()],
                           warm=st.session_state.pop("backdoor_warm", False),
-                          intro="Hover over a subdomain to see a picture of it (up to 24 risky ones). "
+                          intro="Hover over a subdomain to see a picture of it (up to 24 at a time). "
                                 "Many internal sites won't load for the screenshot service, which is a good sign.")
             csv = df.to_csv(index=False).encode("utf-8")
             st.download_button("Download report (CSV)", csv, "ezintel_backdoor_report.csv", "text/csv",
@@ -208,9 +215,9 @@ if company_mode:
             colour(f"### Security grade for `{clean}`: **{grade}**")
             c = result.counts
             m1, m2, m3, m4 = st.columns(4)
-            m1.metric("High", c["high"])
-            m2.metric("Medium", c["med"])
-            m3.metric("Low", c["low"])
+            m1.metric(dot("high"), c["high"])
+            m2.metric(dot("med"), c["med"])
+            m3.metric(dot("low"), c["low"])
             m4.metric("Response", f"{result.extra.get('response_ms', '-')} ms")
 
             if c["high"]:
@@ -219,7 +226,9 @@ if company_mode:
                                f"{top.what_happened}\nFix: {top.easy_fix}")
             show_findings(result.findings)
             if result.extra.get("ip"):
-                show_previews([(clean, f"https://{clean}", f"Grade {grade}")])
+                worst = next((f.level for f in result.findings if f.level != "ok"), "ok")
+                show_previews([(clean, f"https://{clean}", f"Grade {grade}", worst)])
+            legend()
 
             if grade == "A":
                 st.markdown("---")
@@ -291,10 +300,12 @@ if company_mode:
                 st.subheader(f"{brand}: {len(active)} live lookalike(s) out of {len(rows)} checked")
 
                 # Screenshots for every lookalike that answered with a web page.
-                show_previews([(x["domain"], x["final_url"], x["verdict"]) for x in reports if x["status"] is not None])
+                show_previews([(x["domain"], x["final_url"], x["verdict"], x["level"])
+                               for x in reports if x["status"] is not None])
 
                 if reports:
                     table = pd.DataFrame([{
+                        "Level": x["level"],
                         "Link": x["final_url"] or f"https://{x['domain']}",
                         "Lookalike": x["domain"],
                         "Verdict": x["verdict"],
@@ -303,7 +314,8 @@ if company_mode:
                         "Login form": "Yes" if x["has_login_form"] else "",
                         "IP": x["ip"],
                     } for x in reports])
-                    st.dataframe(table, width="stretch", hide_index=True,
+                    styled, order = dot_table(table)
+                    st.dataframe(styled, column_order=order, width="stretch", hide_index=True,
                                  column_config={"Link": st.column_config.LinkColumn("Open ↗", display_text="Open ↗")})
 
                 for x in reports:
@@ -321,7 +333,9 @@ if company_mode:
                                      + f"Page title: {x['title'] or '(none)'}\nFindings: {details}\n",
                                      height=200, key=f"takedown_{x['domain']}")
                     else:
-                        st.markdown(f"- {x['verdict']}: {link}. {details}")
+                        st.markdown(f"{dot(x['level'])} {x['verdict']}: {link}. {details}")
+                if reports:
+                    legend()
                 with st.expander(f"All lookalikes checked for {brand}"):
                     st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
@@ -365,8 +379,10 @@ else:
                 if result.counts["high"]:
                     raise_priority(f"`{result.target}` looks like a brand-new scam site (Link Checker).")
                 show_findings(result.findings)
+                legend(("high", "med", "ok"))
                 if result.extra.get("ip"):
-                    show_previews([(result.target, f"https://{result.target}", "Peek safely without opening it")],
+                    worst = next((f.level for f in result.findings if f.level != "ok"), "ok")
+                    show_previews([(result.target, f"https://{result.target}", "Peek safely without opening it", worst)],
                                   intro="Hover to see what this site looks like. The picture is taken by a "
                                         "screenshot service, so you don't have to open the site yourself.")
 
@@ -403,13 +419,15 @@ else:
                 "Fortnite (Epic Games)": "https://www.epicgames.com",
                 "Discord": "https://discord.com",
             }
+            game_level = {}
             for game, url in games.items():
                 ok, ms = checks.ping(url)
+                game_level[game] = "ok" if ok else "high"
                 if ok:
                     st.success(f"**{game}:** online, responded in {ms} ms", icon=":material/check_circle:")
                 else:
                     st.error(f"**{game}:** not responding or very slow", icon=":material/error:")
-            show_previews([(game, url, "See the site right now") for game, url in games.items()],
+            show_previews([(game, url, "See the site right now", game_level[game]) for game, url in games.items()],
                           intro="Hover over a game to see its website right now. Handy for spotting a "
                                 "\"down for maintenance\" notice.")
 

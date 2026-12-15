@@ -9,11 +9,11 @@ def test_clean_domain():
 
 
 def test_rate_subdomain():
-    assert checks.rate_subdomain("admin.example.com") == "🔴 High Risk"
-    assert checks.rate_subdomain("staging.example.com") == "🟡 Medium Risk"
-    assert checks.rate_subdomain("www.example.com") == "🟢 Normal"
+    assert checks.rate_subdomain("admin.example.com") == "high"
+    assert checks.rate_subdomain("staging.example.com") == "med"
+    assert checks.rate_subdomain("www.example.com") == "ok"
     # the brand name itself must not trigger a risk word
-    assert checks.rate_subdomain("www.devlabs.com") == "🟢 Normal"
+    assert checks.rate_subdomain("www.devlabs.com") == "ok"
 
 
 def test_grade():
@@ -38,7 +38,7 @@ def test_mask_email():
 
 
 def test_subdomain_findings():
-    rows = [{"Subdomain": "admin.x.com", "Risk Badge": "🔴 High Risk"}]
+    rows = [{"Subdomain": "admin.x.com", "Level": "high"}]
     assert checks.subdomain_findings(rows)[0].level == "high"
     assert checks.subdomain_findings([])[0].level == "ok"
 
@@ -61,7 +61,7 @@ def _inspect(monkeypatch, html, url="https://ausp0st.com.au/", status=200, fail=
 
 
 def test_inspect_no_website(monkeypatch):
-    assert _inspect(monkeypatch, "", fail=True)["verdict"].startswith("🔌")
+    assert _inspect(monkeypatch, "", fail=True)["verdict"].startswith("Registered")
 
 
 def test_inspect_redirects_to_brand(monkeypatch):
@@ -76,16 +76,16 @@ def test_inspect_phishing(monkeypatch):
 
 
 def test_inspect_parked(monkeypatch):
-    assert _inspect(monkeypatch, "<p>This domain is for sale! Buy this domain today.</p>")["verdict"].startswith("🅿️")
+    assert _inspect(monkeypatch, "<p>This domain is for sale! Buy this domain today.</p>")["verdict"].startswith("Parked")
 
 
 def test_inspect_empty(monkeypatch):
-    assert _inspect(monkeypatch, "<title>x</title><script>lots of js</script><p>Coming soon</p>")["verdict"].startswith("📭")
+    assert _inspect(monkeypatch, "<title>x</title><script>lots of js</script><p>Coming soon</p>")["verdict"].startswith("Empty")
 
 
 def test_inspect_unrelated(monkeypatch):
     html = "<p>" + "We sell handmade pottery in Hobart. " * 20 + "</p>"
-    assert _inspect(monkeypatch, html)["verdict"].startswith("ℹ️")
+    assert _inspect(monkeypatch, html)["verdict"].startswith("Real website")
 
 
 def test_screenshot_url():

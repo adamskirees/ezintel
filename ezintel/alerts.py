@@ -27,7 +27,7 @@ def send_alert(title: str, body: str) -> bool:
     url = _webhook_url()
     if not url:
         return False
-    text = f"🚨 EZIntel alert: {title}\n{body}"
+    text = f"EZIntel alert: {title}\n{body}"
     try:
         # "content" is read by Discord, "text" by Slack and Teams.
         r = requests.post(url, json={"content": text[:1900], "text": text}, timeout=10)
