@@ -68,6 +68,8 @@ _TEMPLATE = """<!DOCTYPE html>
   .mini {display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:13px; color:#5A6B82;}
   .mini button {font-size:13px; padding:4px 10px; border:1px solid #CBD9EC; background:#fff; border-radius:6px;
                 cursor:pointer; color:#14243B; font-family:inherit;}
+  .mini select {font-size:13px; padding:3px 6px; border:1px solid #CBD9EC; border-radius:6px; max-width:240px;
+                font-family:inherit; color:#14243B; background:#fff;}
   .all p {font-size:15px; line-height:1.45; margin:0 0 6px; padding:4px 8px; border-left:3px solid transparent;}
   .all p.on {background:#EFE8FB; border-left-color:#4509AE;}
   .all {display:none; max-height:240px; overflow:auto; margin-top:8px;}
@@ -101,6 +103,7 @@ _TEMPLATE = """<!DOCTYPE html>
     <button id="again">Start again</button>
     <button id="stop">Stop</button>
     <button id="text">Show all the words</button>
+    <label>Voice <select id="voice"></select></label>
     <span id="msg"></span>
   </div>
   <div class="all" id="all">__PARAS__</div>
@@ -111,11 +114,35 @@ const play = document.getElementById('play'), ico = document.getElementById('ico
       words = document.getElementById('words'), now = document.getElementById('now'),
       msg = document.getElementById('msg'), all = document.getElementById('all');
 const PLAY = '<path d="M8 5v14l11-7z"/>', PAUSE = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
-let i = 0, state = 'idle';
-function voice() {
-  const vs = S ? S.getVoices() : [];
-  return vs.find(v => /en-AU/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+let i = 0, state = 'idle', token = 0;
+const pick = document.getElementById('voice');
+let voices = [];
+function score(v) {
+  // Prefer the natural-sounding voices; robotic built-in ones go to the bottom.
+  let s = 0;
+  if (/natural|neural|online/i.test(v.name)) s += 50;
+  if (/premium|enhanced|siri/i.test(v.name)) s += 40;
+  if (/google/i.test(v.name)) s += 30;
+  if (/en-AU/i.test(v.lang)) s += 8; else if (/en-GB/i.test(v.lang)) s += 4; else if (/en-US/i.test(v.lang)) s += 3;
+  if (/espeak|compact|novelty|whisper|zarvox|bells|boing|bubbles|cellos|trinoids|bad news|good news|jester|organ|superstar|wobble|albert|fred|junior|ralph|bahh/i.test(v.name)) s -= 100;
+  if (!v.localService) s += 2;
+  return s;
 }
+function loadVoices() {
+  if (!S) return;
+  voices = S.getVoices().filter(v => /^en/i.test(v.lang)).sort((a, b) => score(b) - score(a));
+  let saved = null;
+  try { saved = localStorage.getItem('ez-voice'); } catch (e) {}
+  pick.innerHTML = voices.map((v, k) =>
+    `<option value="${k}">${v.name.replace(/[<>&"]/g, '')}${k === 0 ? ' (best)' : ''}</option>`).join('');
+  const k = voices.findIndex(v => v.name === saved);
+  if (k >= 0) pick.value = k;
+}
+function voice() { return voices[+pick.value] || null; }
+pick.onchange = () => {
+  try { localStorage.setItem('ez-voice', voice() ? voice().name : ''); } catch (e) {}
+  if (state === 'playing') { S.cancel(); say(); }
+};
 function show(k) {
   ps.forEach((p, n) => p.classList.toggle('on', n === k));
   now.textContent = k < ps.length ? ps[k].textContent : 'Finished! Press play to hear it again.';
@@ -128,10 +155,11 @@ function setIcon() {
 function say() {
   if (i >= ps.length) { state = 'idle'; i = 0; show(ps.length); setIcon(); return; }
   show(i);
-  const u = new SpeechSynthesisUtterance(ps[i].textContent), v = voice();
+  const u = new SpeechSynthesisUtterance(ps[i].textContent), v = voice(), t = ++token;
   if (v) u.voice = v;
   u.lang = v ? v.lang : 'en-AU';
-  u.onend = () => { if (state === 'playing') { i++; say(); } };
+  u.rate = 0.95;
+  u.onend = () => { if (state === 'playing' && t === token) { i++; say(); } };
   S.speak(u);
 }
 function start() {
@@ -152,7 +180,7 @@ document.getElementById('text').onclick = (e) => {
   const on = all.classList.toggle('show');
   e.target.textContent = on ? 'Hide the words' : 'Show all the words';
 };
-if (S) S.onvoiceschanged = () => {};
+if (S) { loadVoices(); S.onvoiceschanged = loadVoices; }
 }</script>
 </body></html>
 """
