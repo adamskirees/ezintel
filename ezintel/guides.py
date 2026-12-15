@@ -14,15 +14,27 @@ another door into the same school, like `admin.yourschool.com` or `test.yourscho
 When a website gets its padlock (the little lock in your browser), the door's name is written in a
 giant public notebook that anyone can read. EZIntel reads that notebook.
 
-**A :red[●] red dot only means the door has an important-sounding name**, like *admin*, *login*, *vpn*
-or *backup*. It's like a door with a sign saying "Teachers' Room". It does **not** mean the door is
-open or broken. It just means it's worth checking that it's locked.
+EZIntel then **walks past each door once**, like any visitor, to see if it's still there.
+Doors that are gone or only show an error page are hidden, because they can't hurt anyone.
+
+**What the dots mean now:**
+- :red[●] **Live login page / Live admin-style page:** the door is there and anyone on the internet can
+  walk up to it. Scammers like these doors, because they can try lots of passwords, or copy the page
+  to make a fake one.
+- :red[●] **Could be taken over:** this is the sneaky one. The door's name still points to a service the
+  company stopped using. A scammer could sign up to that service and put **their own** page on the
+  company's address, and it would look totally real.
+- :yellow[●] **Live test site** or **Locked:** still running. A test site is often forgotten. Locked means it
+  asks for a login before showing anything, which is better, but it's still worth checking.
+- :blue[●] **Live:** a normal page that's still running.
 
 ---
 
 **If it's YOUR website (you own it or look after it):**
 
 1. **Make a list.** Download the report and go through the :red[●] red doors one by one.
+   **"Could be taken over" goes first:** ask whoever runs your website to delete that address from your
+   DNS settings today, because it's pointing at nothing you own.
 2. **Ask "do we still use this?"** Old test or backup sites are like a door nobody uses any more.
    If nobody needs it, ask whoever runs your website to close it for good.
 3. **Lock the important doors properly.** Admin, login and VPN pages need a strong password

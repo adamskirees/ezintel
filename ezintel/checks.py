@@ -698,3 +698,88 @@ def fetch_screenshot(url: str, tries: int = 6, wait: float = 3.0) -> bytes | Non
 def fetch_screenshots(urls: list[str]) -> dict[str, bytes | None]:
     with ThreadPoolExecutor(max_workers=8) as pool:
         return dict(zip(urls, pool.map(fetch_screenshot, urls)))
+
+
+# ---------------------------------------------------------------------------
+# Back-Door Finder follow-through: which subdomains are actually still running?
+# One normal page visit each (scripts off), exactly like a visitor. No logins, no guessing.
+# ---------------------------------------------------------------------------
+
+# Error pages that mean the name still points at a service that was shut down. Anyone
+# could sign up to that service and put their own (scam) page on the company's address.
+TAKEOVER_MARKERS = [
+    "there isn't a github pages site here", "nosuchbucket", "the specified bucket does not exist",
+    "no such app", "herokucdn.com/error-pages/no-such-app", "repository not found",
+    "domain is not configured",
+    "this shop is currently unavailable", "sorry, this shop is currently unavailable",
+    "do you want to register", "help center closed", "project not found", "404 web site not found",
+    "the feed has not been found", "fastly error: unknown domain", "is not a registered incontact",
+    "whatever you were looking for doesn't currently exist at this address",
+    "this uservoice subdomain is currently available", "unrecognized domain", "domain mapping upgrade",
+]
+ADMIN_PAGE_WORDS = ["admin", "dashboard", "control panel", "cpanel", "phpmyadmin", "jenkins", "grafana",
+                    "kibana", "webmail", "sign in", "log in", "login", "remote desktop", "vpn"]
+
+
+def check_subdomain_live(name: str, main_domain: str) -> dict:
+    """Is this subdomain still running, and could a scammer use it?
+
+    Returns Status (short words), Level (high/med/low/ok), Live (bool) and What's there.
+    """
+    out = {"Live": False, "Status": "", "What's there": "", "Level": "ok"}
+    if not resolve(name):
+        out.update(Status="Gone", **{"What's there": "The address no longer points anywhere."})
+        return out
+    try:
+        r, html, scheme = _fetch_page(name, max_bytes=200_000)
+    except requests.RequestException:
+        out.update(Status="Not answering", **{"What's there": "The address exists but no web page answered."})
+        return out
+    page = _PageParser(html)
+    low = (page.visible + " " + page.title + " " + html[:20_000]).lower()
+    title = page.title.strip()[:80]
+    final_host = clean_domain(r.url)
+
+    if any(m in low for m in TAKEOVER_MARKERS):
+        out.update(Live=True, Status="Could be taken over", Level="high",
+                   **{"What's there": "Points at a service that was shut down. A scammer could sign up and put "
+                                      "their own page on this address."})
+        return out
+    if r.status_code in (401, 403):
+        out.update(Live=True, Status="Locked", Level="med",
+                   **{"What's there": f"Running, but asks for a login or blocks visitors (error {r.status_code})."})
+        return out
+    if r.status_code >= 400:
+        out.update(Status="Error page", **{"What's there": f"Only shows an error page (error {r.status_code})."})
+        return out
+    if final_host != name and (final_host == main_domain or final_host.endswith("." + main_domain)) \
+            and rate_subdomain(final_host) == "ok":
+        out.update(Live=True, Status="Goes to main site", Level="ok",
+                   **{"What's there": f"Just sends visitors to {final_host}."})
+        return out
+    if any(m in low for m in PARKED_MARKERS + PLACEHOLDER_MARKERS) and not page.password_fields:
+        out.update(Live=True, Status="Empty page", Level="low",
+                   **{"What's there": "Running, but only a placeholder or default page." +
+                                      (f" Title: {title}" if title else "")})
+        return out
+    if page.password_fields or any(w in (title + " " + name).lower() for w in ADMIN_PAGE_WORDS):
+        what = "Live login page" if page.password_fields else "Live admin-style page"
+        out.update(Live=True, Status=what, Level="high",
+                   **{"What's there": "Anyone on the internet can reach this login. Scammers try passwords on "
+                                      "pages like this, or copy them for fake look-alike pages." +
+                                      (f" Title: {title}" if title else "")})
+        return out
+    if rate_subdomain(name) == "med":
+        out.update(Live=True, Status="Live test site", Level="med",
+                   **{"What's there": "A test or old site that's still running. These are often forgotten "
+                                      "and not kept up to date." + (f" Title: {title}" if title else "")})
+        return out
+    out.update(Live=True, Status="Live", Level="low",
+               **{"What's there": (f"Title: {title}" if title else "A normal web page.")
+                  + ("" if scheme == "https" else " No HTTPS padlock.")})
+    return out
+
+
+def check_subdomains_live(names: list[str], main_domain: str) -> list[dict]:
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        return list(pool.map(lambda n: check_subdomain_live(n, main_domain), names))

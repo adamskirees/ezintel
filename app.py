@@ -758,8 +758,11 @@ if company_mode:
     # --- TAB 1: BACK-DOOR FINDER ---
     with tab1:
         st.header("Back-Door Finder")
-        st.caption("Finds exposed admin, login and test subdomains listed in public certificate transparency logs.")
+        st.caption("Finds admin, login and test subdomains listed in public certificate logs, then visits each one "
+                   "once (like a normal visitor) to see which are **still running** and could be used by scammers.")
         st.write("**Watchlist:**", ", ".join(COMPANY_WATCHLIST))
+        live_limit = st.select_slider("How many subdomains to visit per company", [20, 40, 60, 100], value=60,
+                                      help="Risky-sounding names are visited first. More takes longer.")
 
         if st.button("Scan certificate logs", type="primary", icon=":material/search:"):
             all_results = []
@@ -770,52 +773,90 @@ if company_mode:
                     except Exception as e:
                         st.error(f"Could not reach public log for {domain}: {e}")
                         continue
-                for r in rows:
-                    all_results.append({"Company": domain, **r})
-                findings = checks.subdomain_findings(rows)
+                # Visit the riskiest-sounding names first and find out which are still running.
+                order = {"high": 0, "med": 1, "low": 2, "ok": 3}
+                rows.sort(key=lambda r: order.get(r["Level"], 3))
+                todo = rows[:live_limit]
+                with st.spinner(f"Visiting {len(todo)} of {len(rows)} subdomains of {domain} to see which are "
+                                "still running..."):
+                    live = checks.check_subdomains_live([r["Subdomain"] for r in todo], domain)
+                for r, lv in zip(todo, live):
+                    all_results.append({"Company": domain, "Level": lv["Level"], "Subdomain": r["Subdomain"],
+                                        "Status": lv["Status"], "What's there": lv["What's there"],
+                                        "Live": lv["Live"], "Name sounds": r["Level"],
+                                        "Logged Date": r["Logged Date"]})
+                for r in rows[live_limit:]:
+                    all_results.append({"Company": domain, "Level": "ok", "Subdomain": r["Subdomain"],
+                                        "Status": "Not visited", "What's there": "", "Live": False,
+                                        "Name sounds": r["Level"], "Logged Date": r["Logged Date"]})
+                live_risky = [x for x in all_results if x["Company"] == domain and x["Live"]
+                              and x["Level"] in ("high", "med")]
+                findings = [checks.Finding(x["Level"], f"{x['Subdomain']}: {x['Status']}", x["What's there"],
+                                           category="subdomains") for x in live_risky] or \
+                           [checks.Finding("ok", "No risky subdomains still running", "", category="subdomains")]
                 record_scan("Back-Door Finder", domain, [f.to_dict() for f in findings])
 
-            st.session_state.backdoor_df = pd.DataFrame(all_results) if all_results else None
+            bdf = pd.DataFrame(all_results) if all_results else None
+            if bdf is not None:
+                rank = {"high": 0, "med": 1, "low": 2, "ok": 3}
+                bdf = bdf.sort_values(by=["Live", "Level"], key=lambda c: c.map(rank) if c.name == "Level"
+                                      else ~c.astype(bool), kind="stable").reset_index(drop=True)
+            st.session_state.backdoor_df = bdf
             st.session_state.backdoor_warm = True
-            if all_results:
-                n_high = int((st.session_state.backdoor_df["Level"] == "high").sum())
+            if bdf is not None:
+                n_high = int(((bdf["Level"] == "high") & bdf["Live"]).sum())
                 if n_high:
-                    raise_priority(f"{dot('high')} Spotted **{n_high}** admin/login style subdomains in public logs (Back-Door Finder).")
+                    raise_priority(f"{dot('high')} **{n_high}** risky subdomain(s) are still running and could be "
+                                   "used by scammers (Back-Door Finder).")
 
         # Results are kept in session state so the filter below doesn't wipe them.
         df = st.session_state.get("backdoor_df")
         high_count = med_count = 0
+        if df is not None and "Live" not in df.columns:  # results from before this update
+            df = st.session_state.backdoor_df = None
         if df is not None:
-            high_count = int((df["Level"] == "high").sum())
-            med_count = int((df["Level"] == "med").sum())
+            live_df = df[df["Live"]]
+            high_count = int((live_df["Level"] == "high").sum())
+            med_count = int((live_df["Level"] == "med").sum())
+            dead = int((~df["Live"] & (df["Status"] != "Not visited")).sum())
             if high_count:
                 plain_english_alert(
-                    "high", f"Found {high_count} admin/login style subdomains",
-                    "Sensitive-sounding pages (like admin or login portals) showed up in public internet records. "
-                    "This is based on the name only. It doesn't prove anything is broken.",
+                    "high", f"{high_count} risky subdomain(s) are still running",
+                    "These are live right now: login or admin pages anyone can reach, or addresses a scammer "
+                    "could take over. They're at the top of the list.",
                     "Read \"What do I do now?\" below.")
             elif med_count:
-                plain_english_alert("med", f"Found {med_count} test/dev subdomains",
+                plain_english_alert("med", f"{med_count} test or locked subdomain(s) are still running",
                                     "Test sites are often forgotten and left unpatched.",
                                     "Read \"What do I do now?\" below.")
             else:
-                plain_english_alert("ok", "Nothing worrying in the subdomain names", "Public certificate records look clean!")
+                plain_english_alert("ok", "No risky subdomains are still running",
+                                    "Everything risky-sounding we visited is gone, locked away or just an error page.")
+            st.caption(f"Visited {len(df) - int((df['Status'] == 'Not visited').sum())} subdomains: "
+                       f"**{len(live_df)} still running**, {dead} gone or only an error page.")
 
+            show_dead = st.checkbox("Also show ones that are gone, error pages and not visited", value=False,
+                                    key="bd_show_dead")
             st.write("Show:")
-            f1, f2, f3, _ = st.columns([1, 1, 1, 5])
-            wanted = [lvl for lvl, col, default in (("high", f1, True), ("med", f2, True), ("ok", f3, False))
+            f1, f2, f3, f4, _ = st.columns([1, 1, 1, 1, 4])
+            wanted = [lvl for lvl, col, default in (("high", f1, True), ("med", f2, True), ("low", f3, True),
+                                                    ("ok", f4, False))
                       if col.checkbox(dot(lvl), value=default, key=f"bd_show_{lvl}")]
-            shown = df[df["Level"].isin(wanted)] if wanted else df
-            styled, order = dot_table(shown)
-            st.dataframe(styled, column_order=order, width="stretch", hide_index=True)
-            legend(("high", "med", "ok"))
-            # Previews for the risky ones (capped, so we don't ask for hundreds of pictures).
-            risky = shown[shown["Level"] != "ok"].head(12)
-            show_previews([(r["Subdomain"], f"https://{r['Subdomain']}", r["Company"], r["Level"])
-                           for _, r in risky.iterrows()],
-                          warm=st.session_state.pop("backdoor_warm", False),
-                          intro="What the first 12 flagged subdomains look like. Many internal sites won't "
-                                "load for the screenshot service, which is a good sign.")
+            shown = df if show_dead else live_df
+            shown = shown[shown["Level"].isin(wanted)] if wanted else shown
+            if shown.empty:
+                st.info("Nothing to show with these settings. Tick more dots, or show the gone ones too.")
+            else:
+                styled, order = dot_table(shown.drop(columns=["Live", "Name sounds"]))
+                st.dataframe(styled, column_order=order, width="stretch", hide_index=True)
+            legend(("high", "med", "low", "ok"))
+            # Pictures of the live risky ones only (dead ones would just be blank).
+            risky = live_df[live_df["Level"].isin(["high", "med"])].head(12)
+            if not risky.empty:
+                show_previews([(r["Subdomain"], f"https://{r['Subdomain']}", r["Company"], r["Level"])
+                               for _, r in risky.iterrows()],
+                              warm=st.session_state.pop("backdoor_warm", False),
+                              intro="What the risky subdomains that are still running look like.")
             csv = df.to_csv(index=False).encode("utf-8")
             st.download_button("Download report (CSV)", csv, "ezintel_backdoor_report.csv", "text/csv",
                                icon=":material/download:", on_click="ignore")

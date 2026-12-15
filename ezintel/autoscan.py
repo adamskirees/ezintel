@@ -15,11 +15,17 @@ def scan_company(domain: str) -> list[dict]:
 
     try:
         subs = checks.find_subdomains(domain)
-        f = checks.subdomain_findings(subs)
-        n_high = sum(1 for r in subs if r["Level"] == "high")
-        n_med = sum(1 for r in subs if r["Level"] == "med")
+        order = {"high": 0, "med": 1, "low": 2, "ok": 3}
+        todo = sorted(subs, key=lambda r: order.get(r["Level"], 3))[:40]
+        live = checks.check_subdomains_live([r["Subdomain"] for r in todo], domain)
+        risky = [(r["Subdomain"], lv) for r, lv in zip(todo, live) if lv["Live"] and lv["Level"] in ("high", "med")]
+        f = [checks.Finding(lv["Level"], f"{name}: {lv['Status']}", lv["What's there"], category="subdomains")
+             for name, lv in risky] or [checks.Finding("ok", "No risky subdomains still running", "",
+                                                       category="subdomains")]
+        n_high = sum(1 for _, lv in risky if lv["Level"] == "high")
         rows.append(_row(domain, "Back-Door Finder", f,
-                         f"{n_high} admin/login style and {n_med} test/dev subdomains out of {len(subs)}"))
+                         f"{n_high} risky and {len(risky) - n_high} test/locked subdomains still running "
+                         f"(visited {len(todo)} of {len(subs)})"))
     except Exception as e:
         rows.append({"Company": domain, "Check": "Back-Door Finder", "Level": "low",
                      "Result": f"Couldn't read certificate logs ({type(e).__name__})", "Findings": []})
