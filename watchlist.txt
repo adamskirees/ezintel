@@ -1,0 +1,10 @@
+# Websites the 24/7 scans check, one per line. Edited from the app's sidebar
+# (owner only). Only list sites you own or are allowed to check.
+auspost.com.au
+woolworths.com.au
+bunnings.com.au
+bondscouriers.com.au
+teltra.com.au
+combank.com.au
+coles.com.au
+aldi.com.au
