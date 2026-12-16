@@ -71,6 +71,10 @@ def _data_uri(path: str) -> str:
 CSS = """
 <style>
   #MainMenu, footer, [data-testid="stToolbar"] {visibility: hidden;}
+  /* ...but always keep the button that opens the sidebar (Owner tools, watchlist) */
+  [data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"] {visibility: visible !important;
+      background:#4509AE; color:#fff !important; border-radius:8px;}
+  [data-testid="stExpandSidebarButton"] svg, [data-testid="stSidebarCollapsedControl"] svg {fill:#fff; color:#fff;}
   .block-container {padding-top: 1.6rem; max-width: 1200px;}
 
   .ez-header {display:flex; align-items:center; justify-content:space-between; gap:1rem;
