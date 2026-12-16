@@ -31,18 +31,22 @@ def legend(levels=("high", "med", "low", "ok")) -> None:
     st.caption("**Key:** " + " &nbsp;&nbsp; ".join(f"{dot(l)} {LEVELS[l][2]}" for l in levels))
 
 
-def dot_table(df, level_col: str = "Level", dot_col: str = "\u00A0"):
+def dot_table(df, level_col: str = "Level", dot_col: str = "\u00A0", text_col: str | None = None):
     """Put a coloured dot column first, coloured by level_col, and hide level_col.
 
+    With text_col, that column's words go in the same cell as the dot ("● Live login page").
     Returns (styler, column_order) for st.dataframe.
     """
     df = df.copy()
-    df.insert(0, dot_col, DOT)
+    if text_col:
+        df.insert(0, dot_col, [f"{DOT} {t}" for t in df.pop(text_col)])
+    else:
+        df.insert(0, dot_col, DOT)
     colours = {k: v[1] for k, v in LEVELS.items()}
 
     def paint(row):
         c = colours.get(row[level_col], colours["low"])
-        return [f"color: {c}; font-size: 1.1em" if col == dot_col else "" for col in row.index]
+        return [f"color: {c}; font-weight: 600" if col == dot_col else "" for col in row.index]
 
     order = [c for c in df.columns if c != level_col]
     return df.style.apply(paint, axis=1), order

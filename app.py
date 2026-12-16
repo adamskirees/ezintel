@@ -595,8 +595,10 @@ with st.sidebar:
         c2.metric(f"{dot('high')} alerts", int((hdf["high"] > 0).sum()))
         hdf["Level"] = ["high" if h else "med" if m else "low" if lo else "ok"
                         for h, m, lo in zip(hdf["high"], hdf["med"], hdf["low"])]
-        styled, order = dot_table(hdf[["Level", "ts", "kind", "target", "grade"]].rename(
-            columns={"ts": "When (UTC)", "kind": "Check", "target": "Target", "grade": "Grade"}))
+        words = {"high": "Fix first", "med": "Check soon", "low": "Small thing", "ok": "All good"}
+        hdf["What"] = [f"{words[lv]}: {k} ({t})" for lv, k, t in zip(hdf["Level"], hdf["kind"], hdf["target"])]
+        styled, order = dot_table(hdf[["Level", "What", "ts", "grade"]].rename(
+            columns={"ts": "When (UTC)", "grade": "Grade"}), dot_col="Result", text_col="What")
         st.dataframe(styled, column_order=order, hide_index=True, width="stretch")
         legend()
     else:
@@ -839,10 +841,11 @@ if company_mode:
             show_dead = st.checkbox("Also show ones that are gone, error pages and not visited", value=False,
                                     key="bd_show_dead")
             st.write("Show:")
-            f1, f2, f3, f4, _ = st.columns([1, 1, 1, 1, 4])
+            f1, f2, f3, f4, _ = st.columns([1, 1, 1, 1, 3])
+            names = {"high": "Red", "med": "Yellow", "low": "Blue", "ok": "Green"}
             wanted = [lvl for lvl, col, default in (("high", f1, True), ("med", f2, True), ("low", f3, True),
                                                     ("ok", f4, False))
-                      if col.checkbox(dot(lvl), value=default, key=f"bd_show_{lvl}")]
+                      if col.checkbox(f"{dot(lvl)} {names[lvl]}", value=default, key=f"bd_show_{lvl}")]
             shown = df if show_dead else live_df
             shown = shown[shown["Level"].isin(wanted)] if wanted else shown
             if shown.empty:
@@ -850,7 +853,7 @@ if company_mode:
             else:
                 # The reason (Status) sits right next to the dot, so every dot says why it's there.
                 cols = ["Level", "Status", "Subdomain", "What's there", "Company", "Logged Date"]
-                styled, order = dot_table(shown[cols])
+                styled, order = dot_table(shown[cols], dot_col="Why the dot", text_col="Status")
                 st.dataframe(styled, column_order=order, width="stretch", hide_index=True)
             legend(("high", "med", "low", "ok"))
             # Pictures of the live risky ones only (dead ones would just be blank).
