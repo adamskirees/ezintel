@@ -299,6 +299,20 @@ def plain_english_alert(level, title, what_happened, easy_fix=""):
         st.success(f"**{title}**\n\n* **Status:** {what_happened}", icon=":material/check_circle:")
 
 
+@st.dialog("Website picture", width="large")
+def picture_dialog(domain: str, url: str):
+    """Fetch a picture of one website on request (server-side, so the site is never opened)."""
+    st.markdown(f"**{domain}**")
+    with st.spinner("Taking a picture. This can take up to 30 seconds..."):
+        img = checks.fetch_screenshot(url, fresh=True)
+    if img:
+        st.image(img, width="stretch")
+        st.caption("Taken by a screenshot service, so you never visited the site yourself.")
+    else:
+        st.info("Still no picture. The website might block screenshots, only work inside the company, or have "
+                "nothing to show. That's often a good sign for staff-only pages.", icon=":material/image_not_supported:")
+
+
 @st.dialog("Zoom in", width="large")
 def zoom_dialog(domain: str, url: str, img: bytes):
     """Big view of a website picture with a zoom slider and left/right, up/down position."""
@@ -356,8 +370,11 @@ def show_previews(sites: list[tuple], warm: bool = True, intro: str = "", zoom: 
                     except Exception:
                         pass  # a broken picture shouldn't break the page
                 if not shown_ok:
-                    st.caption(":material/image_not_supported: No picture available. The site may be "
+                    st.caption(":material/image_not_supported: No picture yet. The site may be "
                                "blocking screenshots, or have nothing to show.")
+                    if st.button("Try to get a picture", key=f"retry_{url}", icon=":material/refresh:",
+                                 width="stretch"):
+                        picture_dialog(domain, url)
                 tag = x[4] if len(x) > 4 else ""
                 if tag:  # the same words as the table's "Why the dot" column
                     st.markdown(f"{dot(level)[:-2]}● **{tag}**]")
@@ -864,7 +881,24 @@ if company_mode:
                 # The reason (Status) sits right next to the dot, so every dot says why it's there.
                 cols = ["Level", "Status", "Subdomain", "What's there", "Company", "Logged Date"]
                 styled, order = dot_table(shown[cols], dot_col="Why the dot", text_col="Status")
-                st.dataframe(styled, column_order=order, width="stretch", hide_index=True)
+                st.caption(":material/touch_app: **Click the box at the start of any row** to see a picture of "
+                           "that website.")
+                pick = st.dataframe(styled, column_order=order, width="stretch", hide_index=True,
+                                    on_select="rerun", selection_mode="single-row", key="bd_table")
+                picked = pick.selection.rows if pick and pick.selection else []
+                if picked and picked[0] < len(shown):
+                    sub = shown.iloc[picked[0]]["Subdomain"]
+                    with st.container(border=True):
+                        st.markdown(f"**Picture of {sub}**")
+                        with st.spinner("Taking a picture. This can take up to 30 seconds..."):
+                            img = checks.fetch_screenshot(f"https://{sub}")
+                        if img:
+                            st.image(img, width="stretch")
+                        else:
+                            st.caption(":material/image_not_supported: No picture available. The site may block "
+                                       "screenshots or only work inside the company.")
+                            if st.button("Try again", key=f"bd_retry_{sub}", icon=":material/refresh:"):
+                                picture_dialog(sub, f"https://{sub}")
             legend(("high", "med", "low", "ok"))
             # Pictures of the live risky ones only (dead ones would just be blank).
             risky = live_df[live_df["Level"].isin(["high", "med"])].head(12)

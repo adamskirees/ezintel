@@ -685,7 +685,7 @@ def _looks_like_real_shot(r: requests.Response) -> bool:
     return r.ok and ctype.startswith("image/") and "gif" not in ctype and len(r.content) > 4000
 
 
-def fetch_screenshot(url: str, tries: int = 6, wait: float = 3.0) -> bytes | None:
+def fetch_screenshot(url: str, tries: int = 6, wait: float = 3.0, fresh: bool = False) -> bytes | None:
     """Get a screenshot of url as image bytes, fetched by the server.
 
     The visitor's browser only ever sees the picture, never the site. Tries WordPress
@@ -693,7 +693,7 @@ def fetch_screenshot(url: str, tries: int = 6, wait: float = 3.0) -> bytes | Non
     """
     now = time.time()
     hit = _SHOT_CACHE.get(url)
-    if hit and now - hit[0] < _SHOT_TTL:
+    if hit and now - hit[0] < _SHOT_TTL and not (fresh and hit[1] is None):
         return hit[1]
 
     s = _session()
