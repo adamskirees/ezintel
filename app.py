@@ -358,7 +358,7 @@ def show_previews(sites: list[tuple], warm: bool = True, intro: str = "", zoom: 
                     st.caption(":material/image_not_supported: No picture available. The site may be "
                                "blocking screenshots, or have nothing to show.")
                 st.markdown(f"{dot(level)} [{domain}]({url})")
-                st.caption(label)
+                st.caption(label)  # e.g. the company, or why the dot is red
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -847,13 +847,16 @@ if company_mode:
             if shown.empty:
                 st.info("Nothing to show with these settings. Tick more dots, or show the gone ones too.")
             else:
-                styled, order = dot_table(shown.drop(columns=["Live", "Name sounds"]))
+                # The reason (Status) sits right next to the dot, so every dot says why it's there.
+                cols = ["Level", "Status", "Subdomain", "What's there", "Company", "Logged Date"]
+                styled, order = dot_table(shown[cols])
                 st.dataframe(styled, column_order=order, width="stretch", hide_index=True)
             legend(("high", "med", "low", "ok"))
             # Pictures of the live risky ones only (dead ones would just be blank).
             risky = live_df[live_df["Level"].isin(["high", "med"])].head(12)
             if not risky.empty:
-                show_previews([(r["Subdomain"], f"https://{r['Subdomain']}", r["Company"], r["Level"])
+                show_previews([(r["Subdomain"], f"https://{r['Subdomain']}",
+                                "**" + r["Status"] + ".** " + r["What's there"], r["Level"])
                                for _, r in risky.iterrows()],
                               warm=st.session_state.pop("backdoor_warm", False),
                               intro="What the risky subdomains that are still running look like.")
