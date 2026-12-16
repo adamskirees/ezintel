@@ -382,6 +382,11 @@ def load_overnight_history():
     return overnight.load_history()
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def security_contacts_cached(domain: str) -> list[str]:
+    return checks.security_contacts(domain)
+
+
 @st.cache_data(ttl=300, show_spinner=False)
 def load_saved_checks():
     return permanent.load()
@@ -869,6 +874,32 @@ if company_mode:
                                for _, r in risky.iterrows()],
                               warm=st.session_state.pop("backdoor_warm", False),
                               intro="What the risky subdomains that are still running look like.")
+            # A ready-to-send note for each company with something worth telling them about.
+            to_report = live_df[live_df["Status"].isin(["Could be taken over", "Live test site"])]
+            if not to_report.empty:
+                st.markdown("#### :material/mail: Tell the company")
+                st.markdown("Found something that matters? Here's a polite note you can send to the company's "
+                            "security team. **EZIntel doesn't send it.** You copy it and send it yourself. "
+                            "**Ask a grown-up to check it with you before you send it.**")
+                for company, items in to_report.groupby("Company", sort=False):
+                    with st.expander(f"Note for {company} ({len(items)} thing(s) to report)",
+                                     icon=":material/edit_note:",
+                                     expanded=bool((items["Status"] == "Could be taken over").any())):
+                        contacts = security_contacts_cached(company)
+                        if contacts:
+                            st.markdown("**Send it to:** " + ", ".join(f"`{c.removeprefix('mailto:')}`" for c in contacts)
+                                        + " (from the company's official security.txt file).")
+                        else:
+                            st.markdown(f"**Where to send it:** look on {company} for a page called "
+                                        "\"Security\", \"Report a vulnerability\" or \"Responsible disclosure\". "
+                                        "If there isn't one, use their Contact Us page. If nobody answers, you can "
+                                        "report it to the [Australian Cyber Security Centre]"
+                                        "(https://www.cyber.gov.au/report-and-recover/report).")
+                        note = checks.disclosure_note(company, items.to_dict("records"))
+                        st.code(note, language="text", wrap_lines=True)
+                        st.caption("Use the copy button in the top-right corner of the box. Put your name at the "
+                                   "bottom. Don't go back and poke at these pages: just tell them and let them fix it.")
+
             csv = df.to_csv(index=False).encode("utf-8")
             st.download_button("Download report (CSV)", csv, "ezintel_backdoor_report.csv", "text/csv",
                                icon=":material/download:", on_click="ignore")

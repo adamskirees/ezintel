@@ -783,3 +783,42 @@ def check_subdomain_live(name: str, main_domain: str) -> dict:
 def check_subdomains_live(names: list[str], main_domain: str) -> list[dict]:
     with ThreadPoolExecutor(max_workers=10) as pool:
         return list(pool.map(lambda n: check_subdomain_live(n, main_domain), names))
+
+
+# ---------------------------------------------------------------------------
+# Back-Door Finder: a polite "I found something" note for the company's security team.
+# The app never sends it; the user copies it and sends it themselves.
+# ---------------------------------------------------------------------------
+
+def security_contacts(domain: str) -> list[str]:
+    """Contacts from the company's public security.txt file (the official place to report problems)."""
+    for url in (f"https://{domain}/.well-known/security.txt", f"https://{domain}/security.txt"):
+        try:
+            r = _session().get(url, timeout=8)
+        except requests.RequestException:
+            continue
+        if r.ok and "contact:" in r.text.lower():
+            return [ln.split(":", 1)[1].strip() for ln in r.text.splitlines()
+                    if ln.lower().startswith("contact:")][:3]
+    return []
+
+
+def disclosure_note(company: str, items: list[dict]) -> str:
+    """items: dicts with Subdomain, Status and What's there."""
+    lines = []
+    for x in items:
+        lines.append(f"- {x['Subdomain']}: {x['Status']}. {x["What's there"]}")
+    takeover = any(x["Status"] == "Could be taken over" for x in items)
+    return (
+        f"Subject: Security report for {company} - {len(items)} subdomain(s) worth checking\n\n"
+        f"Hello {company} security team,\n\n"
+        f"I was checking public certificate records with a free tool called EZIntel on {datetime.now():%d %B %Y} "
+        f"and noticed the following. I only looked at them the way any visitor would. I did not try to log in, "
+        f"change anything or use them.\n\n"
+        + "\n".join(lines) + "\n\n"
+        + ("The 'could be taken over' ones point to a service that seems to have been shut down. If someone else "
+           "signed up to that service, they might be able to show their own page on your address. Removing the "
+           "old DNS record usually fixes it.\n\n" if takeover else "")
+        + "If these are already known or expected, sorry for the bother. I'm happy to answer any questions.\n\n"
+        "Thanks,\n[Your name]\n"
+    )
