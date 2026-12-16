@@ -72,8 +72,13 @@ CSS = """
 <style>
   #MainMenu, footer, [data-testid="stToolbar"] {visibility: hidden;}
   /* ...but always keep the button that opens the sidebar (Owner tools, watchlist) */
+  /* No white bar across the top of the page: the header is see-through and doesn't block clicks. */
+  [data-testid="stHeader"] {background: transparent !important; height: 0 !important; min-height: 0 !important;
+      pointer-events: none; box-shadow: none !important;}
+  [data-testid="stDecoration"] {display: none;}
   [data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"] {visibility: visible !important;
-      background:#4509AE; color:#fff !important; border-radius:8px;}
+      position: fixed !important; top: 10px; left: 10px; z-index: 999990; pointer-events: auto;
+      background:#4509AE; color:#fff !important; border-radius:999px; box-shadow: 0 2px 8px rgba(20,36,59,.25);}
   [data-testid="stExpandSidebarButton"] svg, [data-testid="stSidebarCollapsedControl"] svg {fill:#fff; color:#fff;}
   .block-container {padding-top: 1.6rem; max-width: 1200px;}
 
