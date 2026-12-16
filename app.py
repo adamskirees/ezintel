@@ -112,7 +112,7 @@ with col_search:
     if company_mode:
         custom_target = st.text_input(
             "Your company's website (leave blank to use the example watchlist)",
-            placeholder="e.g., yourcompany.com.au",
+            placeholder="e.g., yourcompany.com.au", key="custom_target",
         )
 
 if company_mode:
@@ -697,7 +697,36 @@ with st.sidebar:
                "Only scan sites you own or are allowed to check.")
 
 # --- OWNER-ONLY AUTO-SCAN (needs an access code from the sidebar) ---
+BIZ_TABS = [":material/travel_explore: Back-Door Finder", ":material/local_shipping: Supplier Watchdog",
+            ":material/key: Lost Key Alarm", ":material/gpp_bad: Scam-Smasher", ":material/monitor_heart: Outage Radar"]
+GAME_TABS = [":material/link: Link Checker", ":material/mail_lock: Email Leak Check",
+             ":material/sports_esports: Game Status", ":material/psychology: Guess Test"]
+
+
+def auto_run(check: str) -> bool:
+    """True once if the daily report sent the owner here to run this check."""
+    if st.session_state.get("auto_run") == check:
+        del st.session_state["auto_run"]
+        return True
+    return False
+
+
 # --- DAILY REPORT (owner): the morning summary, right here instead of by email ---
+def _go_to_check(check: str, company: str):
+    """Jump from the daily report to the right tab, for that company, and run the check."""
+    if check == "Game Status":
+        st.session_state.business = False
+        st.session_state.game_tabs = GAME_TABS[2]
+    else:
+        st.session_state.business = True
+        st.session_state.biz_access = st.session_state.get("biz_access") or "code"  # the owner gets in free
+        st.session_state.custom_target = company
+        st.session_state.biz_tabs = next(t for t in BIZ_TABS if t.endswith(check))
+    st.session_state.auto_run = check
+    st.session_state.report_seen = True
+
+
+
 if st.session_state.get("unlocked"):
     from datetime import datetime as _dt
     from zoneinfo import ZoneInfo as _Zone
@@ -710,6 +739,13 @@ if st.session_state.get("unlocked"):
     _headline = _subject.split(": ", 1)[-1]
     with st.expander(f"Your daily report: {_headline}", icon=":material/wb_sunny:",
                      expanded=not st.session_state.get("report_seen")):
+        _red = [r for r in ((load_overnight() or {}).get("rows") or []) if r.get("Level") == "high"]
+        if _red:
+            st.markdown("**:red[●] Fix this first** (click one to go straight to it):")
+            for _i, _r in enumerate(_red):
+                st.button(f":red[●] **Fix this first:** {_r['Check']} for {_r['Company']}",
+                          key=f"report_go_{_i}", on_click=_go_to_check, args=(_r["Check"], _r["Company"]),
+                          icon=":material/arrow_forward:")
         st.markdown(_html, unsafe_allow_html=True)
         st.caption("Made from the 24/7 scans. It updates after every scan, so check it each morning.")
         if st.button("Got it, fold it away", key="report_seen_btn", icon=":material/check:"):
@@ -796,13 +832,7 @@ if st.session_state.get("unlocked") and st.session_state.get("show_autoscan"):
 # MODE 1: COMPANY MODE (5 TABS)
 # ==============================================================================
 if company_mode:
-    tab1, tab2, tab3, tab4, tab5 = st.tabs([
-        ":material/travel_explore: Back-Door Finder",
-        ":material/local_shipping: Supplier Watchdog",
-        ":material/key: Lost Key Alarm",
-        ":material/gpp_bad: Scam-Smasher",
-        ":material/monitor_heart: Outage Radar",
-    ])
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(BIZ_TABS, key="biz_tabs", on_change="rerun")
 
     # --- TAB 1: BACK-DOOR FINDER ---
     with tab1:
@@ -813,7 +843,7 @@ if company_mode:
         live_limit = st.select_slider("How many subdomains to visit per company", [20, 40, 60, 100], value=60,
                                       help="Risky-sounding names are visited first. More takes longer.")
 
-        if st.button("Scan certificate logs", type="primary", icon=":material/search:"):
+        if st.button("Scan certificate logs", type="primary", icon=":material/search:") or auto_run("Back-Door Finder"):
             all_results = []
             for domain in COMPANY_WATCHLIST:
                 with st.spinner(f"Reading public certificate log for {domain}..."):
@@ -968,7 +998,7 @@ if company_mode:
                                        COMPANY_WATCHLIST[0] if custom_target.strip() else "bondscouriers.com.au")
         include_subs = st.checkbox("Also check public certificate logs for risky subdomains", value=False)
 
-        if st.button("Run security grade", type="primary", icon=":material/verified_user:"):
+        if st.button("Run security grade", type="primary", icon=":material/verified_user:") or auto_run("Supplier Watchdog"):
             clean = checks.clean_domain(partner_domain)
             with st.spinner(f"Checking {clean}..."):
                 result = checks.scan_website(clean, include_subdomains=include_subs)
@@ -1048,7 +1078,7 @@ if company_mode:
         st.write("**Watchlist:**", ", ".join(COMPANY_WATCHLIST))
         look_limit = st.select_slider("How many lookalike spellings to check per company", [20, 40, 60, 100, 150],
                                       value=60, help="The sneakiest spellings are checked first. More takes longer.")
-        if st.button("Find lookalike domains", type="primary", icon=":material/search:"):
+        if st.button("Find lookalike domains", type="primary", icon=":material/search:") or auto_run("Scam-Smasher"):
             level_rank = {"high": 0, "med": 1, "low": 2, "ok": 3}
             flagged = []  # (level, domain, url, verdict) across all brands, for the priority banner
             for brand in COMPANY_WATCHLIST:
@@ -1131,7 +1161,7 @@ if company_mode:
         extra_domains = [checks.clean_domain(x) for x in extra.splitlines() if checks.clean_domain(x)]
         companies = list(dict.fromkeys(COMPANY_WATCHLIST + extra_domains))[:20]
         st.write("**Checking:**", ", ".join(companies))
-        if st.button("Check companies", type="primary", icon=":material/wifi:"):
+        if st.button("Check companies", type="primary", icon=":material/wifi:") or auto_run("Outage Radar"):
             urls = [f"https://{d}" for d in companies]
             with st.spinner(f"Checking {len(companies)} website(s)..."):
                 results = checks.ping_many(urls)
@@ -1191,12 +1221,7 @@ if company_mode:
 # MODE 2: NORMAL / GAMER MODE
 # ==============================================================================
 else:
-    g_tab1, g_tab2, g_tab3, g_tab4 = st.tabs([
-        ":material/link: Link Checker",
-        ":material/mail_lock: Email Leak Check",
-        ":material/sports_esports: Game Status",
-        ":material/psychology: Guess Test",
-    ])
+    g_tab1, g_tab2, g_tab3, g_tab4 = st.tabs(GAME_TABS, key="game_tabs", on_change="rerun")
 
     # --- GAMER TAB 1: FRIEND LINK CHECKER ---
     with g_tab1:
@@ -1271,7 +1296,8 @@ else:
             elif query.strip():
                 st.warning("We don't know that game yet. Try typing its website instead, like `minecraft.net`.",
                            icon=":material/help:")
-        if st.button("Check popular games (" + ", ".join(games_db.POPULAR) + ")", icon=":material/wifi:"):
+        if st.button("Check popular games (" + ", ".join(games_db.POPULAR) + ")", icon=":material/wifi:") \
+                or auto_run("Game Status"):
             run_game_check([(n, games_db.GAMES[n]) for n in games_db.POPULAR])
         with st.expander("Games we know by name"):
             st.write(", ".join(sorted(games_db.GAMES)))
