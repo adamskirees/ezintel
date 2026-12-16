@@ -77,6 +77,22 @@ if you add it as a GitHub secret (repo **Settings → Secrets and variables → 
    `GITHUB_TOKEN = "github_pat_..."`
 - GitHub pauses schedules in repos with no activity for 60 days; re-enable it in Actions if that happens.
 
+## Morning email (7 am Brisbane time)
+
+`.github/workflows/morning-email.yml` emails a short green / yellow / red summary of the latest
+24/7 scans every morning. To switch it on, add these in GitHub: **Settings > Secrets and variables >
+Actions > New repository secret** (they stay private even though the code is public):
+
+- `EMAIL_TO`: who gets the email (several addresses: separate them with commas)
+- `SMTP_USER`: the email account that sends it, e.g. a Gmail address
+- `SMTP_PASSWORD`: an **app password** for that account, not its normal password
+  (Gmail: Google Account > Security > 2-Step Verification > App passwords. Yahoo: Account security >
+  Generate app password)
+- `SMTP_HOST` (optional): `smtp.gmail.com` is the default; Yahoo is `smtp.mail.yahoo.com`
+
+Optional: a repository **variable** `EZINTEL_APP_URL` adds an "Open EZIntel" link. To test it, open
+Actions > Morning email > Run workflow.
+
 ## Deploy on Streamlit Community Cloud
 1. Go to https://share.streamlit.io and sign in with GitHub.
 2. **Create app** → pick this repo, branch `main`, file `app.py`.

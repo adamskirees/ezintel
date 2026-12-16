@@ -1,0 +1,39 @@
+# Emails a short summary of the latest 24/7 scans every morning at 7 am Brisbane time.
+# Email settings are GitHub secrets (Settings > Secrets and variables > Actions):
+#   EMAIL_TO, SMTP_USER, SMTP_PASSWORD (an app password), and optionally SMTP_HOST, SMTP_PORT.
+# Until they're added, it runs but sends nothing.
+name: Morning email
+
+on:
+  schedule:
+    - cron: "0 21 * * *"   # 21:00 UTC = 7:00 am Brisbane (no daylight saving there)
+  workflow_dispatch:        # adds a "Run workflow" button on GitHub, to send one now
+
+permissions:
+  contents: read
+
+jobs:
+  email:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Get the latest scan results
+        run: |
+          git fetch --depth 1 origin scan-results:scan-results
+          git worktree add results scan-results
+
+      - name: Send the morning email
+        env:
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          EZINTEL_APP_URL: ${{ vars.EZINTEL_APP_URL }}
+        run: python scripts/morning_email.py results
