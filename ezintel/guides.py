@@ -144,6 +144,13 @@ costume of your favourite teacher to trick the class. 🎭
 EZIntel makes a list of these sneaky spellings, checks which ones exist, and peeks at each one
 (without running anything on it) to see what's there.
 
+**What's the slider for?** There are loads of ways to misspell a website name. The slider picks how
+many sneaky spellings to check for each company (20 to 150). It always starts with the sneakiest
+ones, like swapping an "o" for a zero.
+- **Slide left:** a quicker check of fewer spellings.
+- **Slide right:** a slower check that tries more spellings and might catch more fakes.
+- **Not sure?** Just leave it on 60.
+
 **What the verdicts mean:**
 
 - :green[●] **Owned by the brand:** the real company bought it to protect themselves. All good.

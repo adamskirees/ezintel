@@ -336,6 +336,12 @@ def scan_website(domain: str, include_subdomains: bool = True) -> ScanResult:
 HOMOGLYPHS = {"o": "0", "l": "1", "i": "1", "e": "3", "a": "4", "s": "5"}
 SCAM_SUFFIXES = ["-login", "-help", "-support", "-rewards", "-giftcard", "-track", "-parcel", "-secure", "-verify"]
 ALT_TLDS = ["com", "net", "org", "com.au", "net.au", "info", "online", "shop", "site", "xyz"]
+SCAM_PREFIXES = ["my-", "secure-", "login-", "help-", "au-"]
+EXTRA_TLDS = ["co", "au", "app", "store", "top", "live", "click", "link", "support", "help", "org.au", "io", "biz"]
+KEY_NEIGHBOURS = {"a": "sq", "b": "vn", "c": "xv", "d": "sf", "e": "wr", "f": "dg", "g": "fh", "h": "gj",
+                  "i": "uo", "j": "hk", "k": "jl", "l": "k", "m": "n", "n": "bm", "o": "ip", "p": "o",
+                  "q": "w", "r": "et", "s": "ad", "t": "ry", "u": "yi", "v": "cb", "w": "qe", "x": "zc",
+                  "y": "tu", "z": "x"}
 
 
 def lookalike_domains(domain: str, max_count: int = 60) -> list[str]:
@@ -362,6 +368,24 @@ def lookalike_domains(domain: str, max_count: int = 60) -> list[str]:
     for suffix in SCAM_SUFFIXES:
         cands.append(brand + suffix + ".com")
     for alt in ALT_TLDS:
+        if alt != tld:
+            cands.append(brand + "." + alt)
+    # Extra spellings, used when the slider asks for more than the classics above.
+    for suffix in SCAM_SUFFIXES:  # the same scam words on the brand's own ending (e.g. .com.au)
+        cands.append(brand + suffix + "." + tld)
+    for prefix in SCAM_PREFIXES:
+        cands.append(prefix + brand + "." + tld)
+        cands.append(prefix + brand + ".com")
+    for i in range(len(brand)):  # doubled letter
+        if brand[i].isalpha():
+            cands.append(brand[:i + 1] + brand[i] + brand[i + 1:] + "." + tld)
+    for i, ch in enumerate(brand):  # a neighbouring key pressed by mistake
+        for wrong in KEY_NEIGHBOURS.get(ch, ""):
+            cands.append(brand[:i] + wrong + brand[i + 1:] + "." + tld)
+    for i in range(2, len(brand) - 1):  # a dash in the middle
+        if brand[i - 1] != "-" and brand[i] != "-":
+            cands.append(brand[:i] + "-" + brand[i:] + "." + tld)
+    for alt in EXTRA_TLDS:
         if alt != tld:
             cands.append(brand + "." + alt)
 

@@ -993,12 +993,14 @@ if company_mode:
         st.header("Scam-Smasher")
         st.caption("Detects lookalike domains impersonating your brand, reviews each live one, and drafts takedown requests.")
         st.write("**Watchlist:**", ", ".join(COMPANY_WATCHLIST))
+        look_limit = st.select_slider("How many lookalike spellings to check per company", [20, 40, 60, 100, 150],
+                                      value=60, help="The sneakiest spellings are checked first. More takes longer.")
         if st.button("Find lookalike domains", type="primary", icon=":material/search:"):
             level_rank = {"high": 0, "med": 1, "low": 2, "ok": 3}
             flagged = []  # (level, domain, url, verdict) across all brands, for the priority banner
             for brand in COMPANY_WATCHLIST:
                 with st.spinner(f"Checking lookalikes of {brand}..."):
-                    rows = checks.hunt_lookalikes(brand)
+                    rows = checks.hunt_lookalikes(brand, look_limit)
                 active = [r for r in rows if r["Active"]]
                 with st.spinner(f"Inspecting {len(active)} live lookalike(s) of {brand}..."):
                     with ThreadPoolExecutor(max_workers=8) as pool:
