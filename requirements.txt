@@ -3,3 +3,4 @@ requests>=2.31
 pandas>=2.0
 python-whois>=0.9
 dnspython>=2.6
+zxing-cpp>=2.2

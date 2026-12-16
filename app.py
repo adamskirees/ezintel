@@ -15,7 +15,8 @@ from ezintel import outage_history
 from ezintel.alerts import send_alert
 from ezintel.theme import DOT, apply_style, asset, mode_icon, dot, dot_table, footer, header, legend
 from ezintel.storage import record_scan, recent_scans
-from ezintel import permanent, remember, verify
+from ezintel import permanent, quiz, remember, verify
+from ezintel import sketchy as sketchy_mod
 
 # 1. PAGE SETUP & BRANDING (styling lives in ezintel/theme.py)
 remember.restore()  # bring back results and sign-ins after a page refresh
@@ -119,7 +120,7 @@ if company_mode:
     st.caption("**Business tools:** exposed subdomains, supplier security grades, staff email leak checks, "
                "scam lookalike sites and outages.")
 else:
-    st.caption("**Personal tools:** suspicious link checks, personal email leak checks and game status.")
+    st.caption("**Personal tools:** check sketchy links, texts, QR codes and shops, email leaks, game status, password strength, and practise spotting scams.")
 
 with header_slot.container():
     _vt = verify.site(custom_target) if company_mode and custom_target.strip() else ""
@@ -699,8 +700,9 @@ with st.sidebar:
 # --- OWNER-ONLY AUTO-SCAN (needs an access code from the sidebar) ---
 BIZ_TABS = [":material/travel_explore: Back-Door Finder", ":material/local_shipping: Supplier Watchdog",
             ":material/key: Lost Key Alarm", ":material/gpp_bad: Scam-Smasher", ":material/monitor_heart: Outage Radar"]
-GAME_TABS = [":material/link: Link Checker", ":material/mail_lock: Email Leak Check",
-             ":material/sports_esports: Game Status", ":material/psychology: Guess Test"]
+GAME_TABS = [":material/policy: Sketchy Checker", ":material/mail_lock: Email Leak Check",
+             ":material/sports_esports: Game Status", ":material/psychology: Guess Test",
+             ":material/quiz: Spot the Scam"]
 
 
 def auto_run(check: str) -> bool:
@@ -1225,29 +1227,119 @@ if company_mode:
 # ==============================================================================
 else:
     st.html('<div id="ez-tabs-anchor"></div>')
-    g_tab1, g_tab2, g_tab3, g_tab4 = st.tabs(GAME_TABS, key="game_tabs", on_change="rerun")
+    g_tab1, g_tab2, g_tab3, g_tab4, g_tab5 = st.tabs(GAME_TABS, key="game_tabs", on_change="rerun")
 
     # --- GAMER TAB 1: FRIEND LINK CHECKER ---
     with g_tab1:
-        st.header("Link Checker")
-        st.caption("Check a suspicious link from a game, Discord or text message before you open it.")
-        sketchy = st.text_input("Website or link", placeholder="e.g., free-robux-claim.com")
-        if st.button("Check link", type="primary", icon=":material/search:"):
-            if not checks.clean_domain(sketchy):
-                st.warning("Paste a website name first!")
-            else:
-                with st.spinner("Checking..."):
-                    result = checks.check_sketchy_link(sketchy)
-                record_scan("Sketchy Link", result.target, [f.to_dict() for f in result.findings])
-                if result.counts["high"]:
-                    raise_priority(f"`{result.target}` looks like a brand-new scam site (Link Checker).")
-                show_findings(result.findings)
-                legend(("high", "med", "ok"))
-                if result.extra.get("ip"):
-                    worst = next((f.level for f in result.findings if f.level != "ok"), "ok")
-                    show_previews([(result.target, f"https://{result.target}", "Peek safely without opening it", worst)],
-                                  intro="What this site looks like, so you don't have to open it yourself. The "
-                                        "picture is taken by a screenshot service.")
+        st.header("Sketchy Checker")
+        st.caption("Got a weird link, text, QR code or online shop? Check it here before you tap anything. "
+                   "Nothing you paste or upload is saved.")
+        what = st.segmented_control("What do you want to check?",
+                                    [":material/link: A link", ":material/sms: A text or email",
+                                     ":material/qr_code_scanner: A QR code", ":material/storefront: An online shop"],
+                                    default=":material/link: A link", key="sketchy_kind") \
+            or ":material/link: A link"
+
+        if what == ":material/link: A link":
+            sketchy = st.text_input("Website or link", placeholder="e.g., free-robux-claim.com")
+            if st.button("Check link", type="primary", icon=":material/search:"):
+                if not checks.clean_domain(sketchy):
+                    st.warning("Paste a website name first!")
+                else:
+                    with st.spinner("Checking..."):
+                        result = checks.check_sketchy_link(sketchy)
+                    record_scan("Sketchy Link", result.target, [f.to_dict() for f in result.findings])
+                    if result.counts["high"]:
+                        raise_priority(f"`{result.target}` looks like a brand-new scam site (Sketchy Checker).")
+                    show_findings(result.findings)
+                    legend(("high", "med", "ok"))
+                    if result.extra.get("ip"):
+                        worst = next((f.level for f in result.findings if f.level != "ok"), "ok")
+                        show_previews([(result.target, f"https://{result.target}", "Peek safely without opening it",
+                                        worst)],
+                                      intro="What this site looks like, so you don't have to open it yourself. The "
+                                            "picture is taken by a screenshot service.")
+
+        elif what == ":material/sms: A text or email":
+            msg = st.text_area("Paste the message here", height=140,
+                               placeholder="e.g. AusPost: your parcel is on hold, pay $2.95 at auspost-help.top")
+            st.caption(":material/lock: The message is checked on our server and then forgotten. It's never saved. "
+                       "Tip: cross out your name or address before pasting if you like.")
+            if st.button("Check message", type="primary", icon=":material/search:"):
+                if not msg.strip():
+                    st.warning("Paste a message first!")
+                else:
+                    res = sketchy_mod.check_text(msg)
+                    plain_english_alert(res.level, res.verdict,
+                                        f"We found {len(res.reasons)} thing(s) worth knowing." if res.reasons
+                                        else "Nothing in it looks like the usual scam tricks.",
+                                        "Don't tap the link. Read \"What do I do now?\" below."
+                                        if res.level in ("high", "med") else "Still, never share passwords or codes.")
+                    for lvl, why in res.reasons:
+                        st.markdown(f"{dot(lvl)} {why}")
+                    if res.links:
+                        st.markdown("**Links in the message:** " + ", ".join(f"`{x}`" for x in res.links[:5]))
+                        st.caption("Want to check a link more closely? Switch to **A link** above and paste it there.")
+                    legend(("high", "med", "low", "ok"))
+
+        elif what == ":material/qr_code_scanner: A QR code":
+            st.markdown("Take a photo of the QR code (or upload a screenshot). EZIntel reads it and shows **where it "
+                        "really goes**, without opening it.")
+            pic = st.file_uploader("Photo of the QR code", type=["png", "jpg", "jpeg", "webp"])
+            st.caption(":material/lock: The picture is read and then forgotten. It's never saved.")
+            if pic is not None:
+                try:
+                    codes = sketchy_mod.read_qr(pic.getvalue())
+                except Exception:
+                    codes = None
+                if codes is None:
+                    st.error("We couldn't open that picture. Try a PNG or JPG.")
+                elif not codes:
+                    st.warning("We couldn't find a QR code in that picture. Try a closer, sharper photo.",
+                               icon=":material/qr_code_2:")
+                for code in codes or []:
+                    kind = sketchy_mod.qr_kind(code)
+                    st.markdown(f"**This QR code says:** `{code[:300]}`")
+                    if kind == "link":
+                        target = checks.clean_domain(code if "://" in code else "https://" + code)
+                        st.markdown(f"It's a link to **{target}**. Checking it now...")
+                        with st.spinner("Checking the website..."):
+                            result = checks.check_sketchy_link(target)
+                        show_findings(result.findings)
+                        legend(("high", "med", "ok"))
+                    elif kind == "wifi":
+                        st.info("It's a Wi-Fi login. Only join Wi-Fi from places you trust.", icon=":material/wifi:")
+                    elif kind == "crypto":
+                        plain_english_alert("high", "It asks you to send crypto",
+                                            "This QR code is a crypto payment address.",
+                                            "Never send crypto because a QR code, message or stranger asked.")
+                    elif kind == "message":
+                        st.info("It opens a new email, text or phone call. Check who it goes to before you send "
+                                "anything.", icon=":material/sms:")
+                    else:
+                        st.info("It's just some text, not a link.", icon=":material/notes:")
+
+        else:
+            shop = st.text_input("Online shop's website", placeholder="e.g., cheap-sneakers-sale.shop")
+            if st.button("Check shop", type="primary", icon=":material/search:"):
+                if not checks.clean_domain(shop):
+                    st.warning("Type the shop's website first!")
+                else:
+                    with st.spinner("Looking at the shop (one normal visit, like a shopper)..."):
+                        res = sketchy_mod.check_shop(shop)
+                    plain_english_alert(res["level"], f"{res['verdict']}: {res['domain']}",
+                                        (f"Page title: {res['title']}. " if res["title"] else "")
+                                        + f"We checked {len(res['reasons'])} thing(s).",
+                                        "Read \"What do I do now?\" below before you buy anything.")
+                    for lvl, why in res["reasons"]:
+                        st.markdown(f"{dot(lvl)} {why}")
+                    legend(("high", "med", "low", "ok"))
+                    if res["level"] != "high" or res["title"]:
+                        show_previews([(res["domain"], f"https://{res['domain']}", "The shop right now",
+                                        res["level"])],
+                                      intro="What the shop looks like, without you opening it.")
+
+        show_guide(guides.SKETCHY)
 
     # --- GAMER TAB 2: PERSONAL EMAIL LEAK CHECK ---
     with g_tab2:
@@ -1271,6 +1363,7 @@ else:
                 elif breaches == []:
                     plain_english_alert("ok", "All Good! Zero Leaks Found",
                                         "Your email hasn't shown up in any known public leaks.")
+        show_guide(guides.EMAIL_LEAK)
 
     # --- GAMER TAB 3: LIVE GAME STATUS LIGHTS ---
     with g_tab3:
@@ -1325,6 +1418,7 @@ else:
         game_targets = ({g: u for g, u, _, _ in results} if results
                         else {n: games_db.GAMES[n] for n in games_db.POPULAR})
         monitor_section(game_targets, "Game Status", "game")
+        show_guide(guides.GAME_STATUS)
 
     # --- GAMER TAB 4: HOW FAST COULD AN AI GUESS IT? ---
     with g_tab4:
@@ -1335,6 +1429,63 @@ else:
         st.caption("Tip: if you'd rather not type your real password, type one that's built the same way "
                    "(same length, same kinds of letters and numbers). Strength estimates by zxcvbn, Dropbox's "
                    "open-source password checker.")
+        show_guide(guides.GUESS_TEST)
+
+    # --- GAMER TAB 5: SPOT THE SCAM (practice game) ---
+    with g_tab5:
+        st.header("Spot the Scam")
+        st.caption("Can you tell a scam from a real message? Practise with made-up examples. Nothing is saved.")
+        if "quiz_order" not in st.session_state:
+            import random
+            st.session_state.quiz_order = random.sample(range(len(quiz.QUESTIONS)), len(quiz.QUESTIONS))
+            st.session_state.quiz_i, st.session_state.quiz_score, st.session_state.quiz_answer = 0, 0, None
+        order, qi = st.session_state.quiz_order, st.session_state.quiz_i
+        total = len(order)
+
+        def _quiz_pick(said_scam: bool):
+            src, text, is_scam, why = quiz.QUESTIONS[st.session_state.quiz_order[st.session_state.quiz_i]]
+            right = said_scam == is_scam
+            st.session_state.quiz_score += int(right)
+            st.session_state.quiz_answer = (right, is_scam, why)
+
+        def _quiz_next():
+            st.session_state.quiz_i += 1
+            st.session_state.quiz_answer = None
+
+        def _quiz_restart():
+            for k in ("quiz_order", "quiz_i", "quiz_score", "quiz_answer"):
+                st.session_state.pop(k, None)
+
+        if qi < total:
+            src, text, is_scam, why = quiz.QUESTIONS[order[qi]]
+            st.progress(qi / total, text=f"Question {qi + 1} of {total} · Score: {st.session_state.quiz_score}")
+            with st.container(border=True):
+                st.caption(f":material/mail: {src}")
+                st.markdown(f"### {text}")
+            ans = st.session_state.quiz_answer
+            if ans is None:
+                c1, c2 = st.columns(2)
+                c1.button("It's a scam", icon=":material/gpp_bad:", width="stretch", type="primary",
+                          on_click=_quiz_pick, args=(True,), key=f"quiz_scam_{qi}")
+                c2.button("It's real", icon=":material/verified:", width="stretch",
+                          on_click=_quiz_pick, args=(False,), key=f"quiz_real_{qi}")
+            else:
+                right, was_scam, why = ans
+                (st.success if right else st.error)(
+                    ("**Correct!** " if right else "**Not quite.** ")
+                    + ("It's a scam. " if was_scam else "It's real. ") + why)
+                st.button("Next question" if qi + 1 < total else "See my score", type="primary",
+                          icon=":material/arrow_forward:", on_click=_quiz_next, key=f"quiz_next_{qi}")
+        else:
+            score = st.session_state.quiz_score
+            name, msg = quiz.badge(score, total)
+            if score == total:
+                st.balloons()
+            with st.container(border=True):
+                st.markdown(f"## :material/military_tech: {name}")
+                st.markdown(f"You got **{score} out of {total}**. {msg}")
+            st.button("Play again", icon=":material/replay:", on_click=_quiz_restart, type="primary")
+        show_guide(guides.QUIZ)
 
 footer()
 

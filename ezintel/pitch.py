@@ -16,8 +16,9 @@ SCRIPT = [
     "EZIntel puts those kinds of checks in one place, and talks in plain English. Every result is a simple "
     "coloured dot, with a picture preview, and a \"What do I do now?\" guide written so simply a kid could follow it.",
     "It starts by asking one question: is this for you, or for your business? Personal users get free tools: a "
-    "link checker for dodgy links, an email leak check, game server status with a spike detector and an outage "
-    "calendar, and a Guess Test that shows how easy your password or username would be to guess.",
+    "Sketchy Checker for dodgy links, scam texts, QR codes and fake online shops, an email leak check, game server "
+    "status with a spike detector and an outage calendar, a Guess Test that shows how easy your password or "
+    "username would be to guess, and a Spot the Scam game to practise.",
     "Businesses get a paid subscription with five watchdogs. The Back-Door Finder looks for doors left open on "
     "your website. Supplier Watchdog gives the companies you rely on a simple A to F grade. The Lost Key Alarm "
     "warns you if secret keys have leaked. Scam-Smasher hunts for lookalike websites pretending to be you, and "

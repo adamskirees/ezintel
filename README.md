@@ -14,7 +14,7 @@ brute-forces or attacks a site. Only scan sites you own or are allowed to check.
 4. **🔨 Scam-Smasher** — generates lookalike spellings of watchlist brands, checks which are live, visits each live one (scripts off) to judge whether it is the brand, parked, empty or likely phishing, and writes a takedown request. Suspicious ones are linked in the "Fix This First" banner.
 5. **Outage Radar** — checks whether watchlist companies (and any you add) are online, slow or down, with response times and a picture of each site.
 
-**Personal mode** — sketchy link checker (domain age + scam bait words), personal email leak check, game server status lights.
+**Personal mode** — Sketchy Checker (links, scam texts and emails, QR codes, fake online shops), personal email leak check, game server status lights, Guess Test, and a Spot the Scam practice game. Pasted texts and uploaded pictures are checked in memory and never saved.
 
 Every tab that finds websites shows picture cards of them. The server downloads a screenshot from WordPress mShots (or thum.io as a backup), so your browser never loads a risky site.
 

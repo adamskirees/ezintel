@@ -270,3 +270,86 @@ Hover over a square to see exactly what happened.
 
 **More checks = a better calendar.** The 24/7 scans fill it in every hour, and every check you run adds to it.
 """
+
+SKETCHY = """
+**Got something weird? Here's what to do.**
+
+**A link, text or email:**
+1. **Don't tap the link.** Even if it looks real. Check it here first.
+2. **:red[●] Red dot?** It's very likely a scam. Delete it. If it came by text, you can forward it to
+   **7226** (that's how Australian phone companies collect scam texts) and then block the number.
+3. **:yellow[●] Yellow dot?** Be careful. If it says it's from a company, **don't use the link**: open the
+   company's app or type their website yourself and check there.
+4. **Never** send passwords, codes from your phone, gift cards or money because a message asked you to.
+
+**A QR code:**
+- QR codes are just links in disguise. EZIntel shows you **where it really goes** before you open it.
+- Watch out for stickers stuck over real QR codes, like on parking meters or posters.
+
+**An online shop:**
+- :red[●] **Brand-new website, huge discounts, no phone number or address?** That's how fake shops look.
+- Pay with **PayPal or a card**, never bank transfer, crypto or gift cards. Then you can get your money back.
+
+**Already clicked or paid?** Don't panic, and don't hide it. **Tell a grown-up straight away.**
+Change your password, call your bank if you paid, and report it at
+[Scamwatch](https://www.scamwatch.gov.au/report-a-scam).
+"""
+
+EMAIL_LEAK = """
+**My email was in a leak. What now?**
+
+A **leak** (or breach) means a website you used got hacked, and your email (and maybe your password) ended
+up on a list that bad guys can see. It's not your fault, and it happens to almost everyone.
+
+1. **Change your password** on the website that leaked, and anywhere else you used **the same password**.
+2. **Use a different password for every site.** A password manager can remember them for you.
+3. **Turn on 2-step verification** (a code on your phone) for your email and games. Then a leaked password
+   isn't enough to get in.
+4. **Watch out for scam emails.** Leaked lists get used for fake emails that mention the hacked website.
+5. **Not in any leaks?** Great! Still use different passwords and 2-step verification.
+
+Not sure how to do it? Ask a grown-up to help, it only takes a few minutes.
+"""
+
+GAME_STATUS = """
+**Is my game down, or is it just me?**
+
+- :green[●] **Online** for everyone but not working for you? Restart the game, then your device, then your
+  Wi-Fi. Check you've got the latest update.
+- :yellow[●] **Slow?** The game's servers are busy. Wait a few minutes and try again.
+- :red[●] **Down?** It's not you. Everyone has the problem. Check the game's official social media for news,
+  and try again later. **Don't** download "fixes" or log in to websites that say they can get you in.
+
+**Watch out:** when a game goes down, scammers post fake "free skins while servers are down" links. Check
+any links in the **Sketchy Checker** tab first.
+"""
+
+GUESS_TEST = """
+**What does my score mean?**
+
+- :red[●] **Easy to guess:** a computer could crack it in seconds. Change it now.
+- :yellow[●] **Okay-ish:** better, but still not great for important accounts.
+- :green[●] **Strong:** nice work!
+
+**How to make a strong password:** pick **3 or 4 random words** and stick them together, like
+`purple-taco-rocket-cloud`. Long and silly beats short and tricky. Don't use your name, birthday, pet's name
+or your gamer tag.
+
+**Usernames:** don't put your real name, age, school or suburb in your username. Strangers can use those
+to find out who you are.
+
+**Your password never leaves your device** in this test. Still, if you'd rather, test one that's built the
+same way instead of your real one.
+"""
+
+QUIZ = """
+**How to spot a scam every time. Look for these signs:**
+
+1. **Rush:** "within 24 hours", "final notice", "act now".
+2. **Too good to be true:** free prizes, free game money, "you've been selected".
+3. **Weird links:** spelling mistakes (`dlscord`), odd endings like `.top` or `.xyz`, or short links.
+4. **Asking for secrets:** passwords, codes, bank details or gift cards.
+5. **"You go first":** in trades, payments or "I'll pay you back".
+
+If a message has even **one** of these, stop and ask a grown-up before you do anything.
+"""
