@@ -1,6 +1,6 @@
 {
- "ran_at": "2026-12-16T00:56:41+00:00",
- "took_seconds": 246,
+ "ran_at": "2026-12-16T19:58:27+00:00",
+ "took_seconds": 568,
  "rows": [
   {
    "Company": "auspost.com.au",
@@ -243,21 +243,71 @@
    "Company": "auspost.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 93 ms",
+   "Result": "Online, 69 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 93
+     "ms": 69
     }
    ]
   },
   {
    "Company": "woolworths.com.au",
    "Check": "Back-Door Finder",
-   "Level": "low",
-   "Result": "Couldn't read certificate logs (HTTPError)",
-   "Findings": []
+   "Level": "high",
+   "Result": "1 risky and 6 test/locked subdomains still running (visited 40 of 500)",
+   "Findings": [
+    {
+     "level": "med",
+     "title": "webpayadmin.nonprod.payments.woolworths.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "webpayadmin.payments.woolworths.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "groupportal.woolworths.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "high",
+     "title": "admin-feedback.woolworths.com.au: Live admin-style page",
+     "what_happened": "Anyone on the internet can reach this login. Scammers try passwords on pages like this, or copy them for fake look-alike pages.",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "apiportaluat.woolworths.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "apiportal.woolworths.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "apiportaldev.woolworths.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    }
+   ]
   },
   {
    "Company": "woolworths.com.au",
@@ -353,12 +403,12 @@
    "Company": "woolworths.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 512 ms",
+   "Result": "Online, 435 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 512
+     "ms": 435
     }
    ]
   },
@@ -535,21 +585,29 @@
    "Company": "bunnings.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 599 ms",
+   "Result": "Online, 519 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 599
+     "ms": 519
     }
    ]
   },
   {
    "Company": "bondscouriers.com.au",
    "Check": "Back-Door Finder",
-   "Level": "low",
-   "Result": "Couldn't read certificate logs (HTTPError)",
-   "Findings": []
+   "Level": "ok",
+   "Result": "0 risky and 0 test/locked subdomains still running (visited 4 of 4)",
+   "Findings": [
+    {
+     "level": "ok",
+     "title": "No risky subdomains still running",
+     "what_happened": "",
+     "easy_fix": "",
+     "category": "subdomains"
+    }
+   ]
   },
   {
    "Company": "bondscouriers.com.au",
@@ -633,12 +691,883 @@
    "Company": "bondscouriers.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 1092 ms",
+   "Result": "Online, 712 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 1092
+     "ms": 712
+    }
+   ]
+  },
+  {
+   "Company": "teltra.com.au",
+   "Check": "Back-Door Finder",
+   "Level": "ok",
+   "Result": "0 risky and 0 test/locked subdomains still running (visited 10 of 10)",
+   "Findings": [
+    {
+     "level": "ok",
+     "title": "No risky subdomains still running",
+     "what_happened": "",
+     "easy_fix": "",
+     "category": "subdomains"
+    }
+   ]
+  },
+  {
+   "Company": "teltra.com.au",
+   "Check": "Supplier Watchdog",
+   "Level": "med",
+   "Result": "Grade C: Plain HTTP doesn't redirect to HTTPS",
+   "Findings": [
+    {
+     "level": "med",
+     "title": "Plain HTTP doesn't redirect to HTTPS",
+     "what_happened": "Visitors typing your address may land on an unencrypted page.",
+     "easy_fix": "Add a permanent (301) redirect from http:// to https://.",
+     "category": "http"
+    },
+    {
+     "level": "med",
+     "title": "Missing safety header: strict-transport-security",
+     "what_happened": "Tells browsers to always use the padlock (HTTPS).",
+     "easy_fix": "Ask your web developer or host to add the 'strict-transport-security' header.",
+     "category": "headers"
+    },
+    {
+     "level": "med",
+     "title": "Missing safety header: content-security-policy",
+     "what_happened": "Limits which scripts can run, blocking many injection attacks.",
+     "easy_fix": "Ask your web developer or host to add the 'content-security-policy' header.",
+     "category": "headers"
+    },
+    {
+     "level": "med",
+     "title": "No DMARC email record",
+     "what_happened": "Inboxes have no instructions for handling fake emails from this domain.",
+     "easy_fix": "Add a DMARC record, starting with p=none and moving to p=quarantine.",
+     "category": "email"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: x-frame-options",
+     "what_happened": "Stops other sites from hiding your page inside theirs (clickjacking).",
+     "easy_fix": "Ask your web developer or host to add the 'x-frame-options' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: x-content-type-options",
+     "what_happened": "Stops browsers guessing file types in risky ways.",
+     "easy_fix": "Ask your web developer or host to add the 'x-content-type-options' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: referrer-policy",
+     "what_happened": "Controls how much of your page address is shared with other sites.",
+     "easy_fix": "Ask your web developer or host to add the 'referrer-policy' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: permissions-policy",
+     "what_happened": "Limits access to camera, microphone and location.",
+     "easy_fix": "Ask your web developer or host to add the 'permissions-policy' header.",
+     "category": "headers"
+    },
+    {
+     "level": "ok",
+     "title": "Padlock certificate is valid",
+     "what_happened": "Trusted certificate, expires 23 Feb 2027 (68 days).",
+     "easy_fix": "",
+     "category": "tls"
+    }
+   ]
+  },
+  {
+   "Company": "teltra.com.au",
+   "Check": "Scam-Smasher",
+   "Level": "ok",
+   "Result": "4 live lookalikes, 0 suspicious",
+   "Findings": [
+    {
+     "level": "low",
+     "title": "eltra.com.au: Real website, probably unrelated"
+    },
+    {
+     "level": "low",
+     "title": "tetra.com.au: Real website, probably unrelated"
+    },
+    {
+     "level": "low",
+     "title": "teltra.com: Empty or placeholder page"
+    },
+    {
+     "level": "low",
+     "title": "teltra.net: Empty or placeholder page"
+    }
+   ]
+  },
+  {
+   "Company": "teltra.com.au",
+   "Check": "Outage Radar",
+   "Level": "ok",
+   "Result": "Online, 290 ms",
+   "Findings": [
+    {
+     "level": "ok",
+     "title": "Website status",
+     "ms": 290
+    }
+   ]
+  },
+  {
+   "Company": "combank.com.au",
+   "Check": "Back-Door Finder",
+   "Level": "ok",
+   "Result": "0 risky and 0 test/locked subdomains still running (visited 0 of 0)",
+   "Findings": [
+    {
+     "level": "ok",
+     "title": "No risky subdomains still running",
+     "what_happened": "",
+     "easy_fix": "",
+     "category": "subdomains"
+    }
+   ]
+  },
+  {
+   "Company": "combank.com.au",
+   "Check": "Supplier Watchdog",
+   "Level": "high",
+   "Result": "Grade F: Padlock certificate is not trusted",
+   "Findings": [
+    {
+     "level": "high",
+     "title": "Padlock certificate is not trusted",
+     "what_happened": "Browsers will show a security warning: Hostname mismatch, certificate is not valid for 'combank.com.au'..",
+     "easy_fix": "Renew or reissue the SSL/TLS certificate (Let's Encrypt is free).",
+     "category": "tls"
+    },
+    {
+     "level": "high",
+     "title": "Website didn't respond over HTTPS",
+     "what_happened": "SSLError when loading https://combank.com.au.",
+     "easy_fix": "Check the site is up and the certificate is valid.",
+     "category": "http"
+    },
+    {
+     "level": "ok",
+     "title": "Email anti-spoofing (SPF + DMARC) set up",
+     "what_happened": "Good protection against fake emails.",
+     "easy_fix": "",
+     "category": "email"
+    }
+   ]
+  },
+  {
+   "Company": "combank.com.au",
+   "Check": "Scam-Smasher",
+   "Level": "ok",
+   "Result": "7 live lookalikes, 0 suspicious",
+   "Findings": [
+    {
+     "level": "low",
+     "title": "combank.com: Empty or placeholder page"
+    },
+    {
+     "level": "low",
+     "title": "combank.net: Error page (HTTP 403)"
+    },
+    {
+     "level": "low",
+     "title": "combank.org: Error page (HTTP 404)"
+    },
+    {
+     "level": "low",
+     "title": "combank.online: Error page (HTTP 404)"
+    },
+    {
+     "level": "low",
+     "title": "combank.site: Error page (HTTP 404)"
+    },
+    {
+     "level": "low",
+     "title": "combank.xyz: Registered, but no website"
+    },
+    {
+     "level": "low",
+     "title": "commbank.com.au: Empty or placeholder page"
+    }
+   ]
+  },
+  {
+   "Company": "combank.com.au",
+   "Check": "Outage Radar",
+   "Level": "high",
+   "Result": "Down",
+   "Findings": [
+    {
+     "level": "high",
+     "title": "Website status",
+     "ms": null
+    }
+   ]
+  },
+  {
+   "Company": "coles.com.au",
+   "Check": "Back-Door Finder",
+   "Level": "low",
+   "Result": "Couldn't read certificate logs (ReadTimeout)",
+   "Findings": []
+  },
+  {
+   "Company": "coles.com.au",
+   "Check": "Supplier Watchdog",
+   "Level": "low",
+   "Result": "Grade A: Missing safety header: x-frame-options",
+   "Findings": [
+    {
+     "level": "low",
+     "title": "Missing safety header: x-frame-options",
+     "what_happened": "Stops other sites from hiding your page inside theirs (clickjacking).",
+     "easy_fix": "Ask your web developer or host to add the 'x-frame-options' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: referrer-policy",
+     "what_happened": "Controls how much of your page address is shared with other sites.",
+     "easy_fix": "Ask your web developer or host to add the 'referrer-policy' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: permissions-policy",
+     "what_happened": "Limits access to camera, microphone and location.",
+     "easy_fix": "Ask your web developer or host to add the 'permissions-policy' header.",
+     "category": "headers"
+    },
+    {
+     "level": "ok",
+     "title": "Padlock certificate is valid",
+     "what_happened": "Trusted certificate, expires 06 Apr 2027 (111 days).",
+     "easy_fix": "",
+     "category": "tls"
+    },
+    {
+     "level": "ok",
+     "title": "Email anti-spoofing (SPF + DMARC) set up",
+     "what_happened": "Good protection against fake emails.",
+     "easy_fix": "",
+     "category": "email"
+    }
+   ]
+  },
+  {
+   "Company": "coles.com.au",
+   "Check": "Scam-Smasher",
+   "Level": "ok",
+   "Result": "10 live lookalikes, 0 suspicious",
+   "Findings": [
+    {
+     "level": "low",
+     "title": "oles.com.au: Empty or placeholder page"
+    },
+    {
+     "level": "low",
+     "title": "coes.com.au: Empty or placeholder page"
+    },
+    {
+     "level": "low",
+     "title": "cole.com.au: Registered, but no website"
+    },
+    {
+     "level": "low",
+     "title": "coles.com: Empty or placeholder page"
+    },
+    {
+     "level": "low",
+     "title": "coles.net: Registered, but no website"
+    },
+    {
+     "level": "low",
+     "title": "coles.org: Error page (HTTP 404)"
+    },
+    {
+     "level": "ok",
+     "title": "coles.net.au: Owned by the brand (redirects to the official site)"
+    },
+    {
+     "level": "low",
+     "title": "coles.info: Empty or placeholder page"
+    },
+    {
+     "level": "low",
+     "title": "coles.xyz: Empty or placeholder page"
+    },
+    {
+     "level": "low",
+     "title": "cokes.com.au: Registered, but no website"
+    }
+   ]
+  },
+  {
+   "Company": "coles.com.au",
+   "Check": "Outage Radar",
+   "Level": "ok",
+   "Result": "Online, 704 ms",
+   "Findings": [
+    {
+     "level": "ok",
+     "title": "Website status",
+     "ms": 704
+    }
+   ]
+  },
+  {
+   "Company": "aldi.com.au",
+   "Check": "Back-Door Finder",
+   "Level": "high",
+   "Result": "1 risky and 13 test/locked subdomains still running (visited 40 of 198)",
+   "Findings": [
+    {
+     "level": "high",
+     "title": "sc-admin.aldi.com.au: Live admin-style page",
+     "what_happened": "Anyone on the internet can reach this login. Scammers try passwords on pages like this, or copy them for fake look-alike pages.",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "uat.aldify.aldi.com.au: Live test site",
+     "what_happened": "A test or old site that's still running. These are often forgotten and not kept up to date. Title: ALDIfy Recipes | Tasty Trends At An ALDI Price",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "www.uat.aldify.aldi.com.au: Live test site",
+     "what_happened": "A test or old site that's still running. These are often forgotten and not kept up to date. Title: ALDIfy Recipes | Tasty Trends At An ALDI Price",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "staging.api.aldi.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "staging.preview.aldi.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 401).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "staging.survey.aldi.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "dev.concuremployeeupload.aldi.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "uat1.catalogues.aldi.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 401).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "www.uat1.catalogues.aldi.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 401).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "gateway-test.aldi.com.au: Live test site",
+     "what_happened": "A test or old site that's still running. These are often forgotten and not kept up to date. Title: NetScaler AAA",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "uat.win.aldi.com.au: Live test site",
+     "what_happened": "A test or old site that's still running. These are often forgotten and not kept up to date. Title: ALDI Win the Middle Aisle",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "www.uat.win.aldi.com.au: Live test site",
+     "what_happened": "A test or old site that's still running. These are often forgotten and not kept up to date. Title: ALDI Win the Middle Aisle",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "uat.iq.aldi.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "www.uat.iq.aldi.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    }
+   ]
+  },
+  {
+   "Company": "aldi.com.au",
+   "Check": "Supplier Watchdog",
+   "Level": "ok",
+   "Result": "Grade A",
+   "Findings": [
+    {
+     "level": "ok",
+     "title": "Padlock certificate is valid",
+     "what_happened": "Trusted certificate, expires 23 Jan 2027 (37 days).",
+     "easy_fix": "",
+     "category": "tls"
+    },
+    {
+     "level": "ok",
+     "title": "All recommended safety headers present",
+     "what_happened": "Nice work!",
+     "easy_fix": "",
+     "category": "headers"
+    },
+    {
+     "level": "ok",
+     "title": "Email anti-spoofing (SPF + DMARC) set up",
+     "what_happened": "Good protection against fake emails.",
+     "easy_fix": "",
+     "category": "email"
+    }
+   ]
+  },
+  {
+   "Company": "aldi.com.au",
+   "Check": "Scam-Smasher",
+   "Level": "ok",
+   "Result": "14 live lookalikes, 0 suspicious",
+   "Findings": [
+    {
+     "level": "low",
+     "title": "adli.com.au: Error page (HTTP 404)"
+    },
+    {
+     "level": "low",
+     "title": "alid.com.au: Registered, but no website"
+    },
+    {
+     "level": "low",
+     "title": "ldi.com.au: Registered, but no website"
+    },
+    {
+     "level": "low",
+     "title": "adi.com.au: Real website, probably unrelated"
+    },
+    {
+     "level": "low",
+     "title": "ali.com.au: Real website, probably unrelated"
+    },
+    {
+     "level": "low",
+     "title": "ald.com.au: Real website, probably unrelated"
+    },
+    {
+     "level": "low",
+     "title": "aldi-giftcard.com: Error page (HTTP 404)"
+    },
+    {
+     "level": "low",
+     "title": "aldi.com: Error page (HTTP 403)"
+    },
+    {
+     "level": "low",
+     "title": "aldi.org: Registered, but no website"
+    },
+    {
+     "level": "ok",
+     "title": "aldi.net.au: Owned by the brand (redirects to the official site)"
+    },
+    {
+     "level": "low",
+     "title": "aldi.info: Error page (HTTP 403)"
+    },
+    {
+     "level": "low",
+     "title": "alfi.com.au: Real website, probably unrelated"
+    },
+    {
+     "level": "low",
+     "title": "aldo.com.au: Registered, but no website"
+    },
+    {
+     "level": "low",
+     "title": "aldi.co: Empty or placeholder page"
+    }
+   ]
+  },
+  {
+   "Company": "aldi.com.au",
+   "Check": "Outage Radar",
+   "Level": "ok",
+   "Result": "Online, 478 ms",
+   "Findings": [
+    {
+     "level": "ok",
+     "title": "Website status",
+     "ms": 478
+    }
+   ]
+  },
+  {
+   "Company": "airtasker.com",
+   "Check": "Back-Door Finder",
+   "Level": "med",
+   "Result": "0 risky and 14 test/locked subdomains still running (visited 40 of 90)",
+   "Findings": [
+    {
+     "level": "med",
+     "title": "login.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "automated.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "discover.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "id.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "content.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "seo-pages-eu-west-2.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "seo-pages.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "internal.status.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "cms.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "www.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "web-assets.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "tggbookings.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "stage.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    }
+   ]
+  },
+  {
+   "Company": "airtasker.com",
+   "Check": "Supplier Watchdog",
+   "Level": "med",
+   "Result": "Grade B: Missing safety header: content-security-policy",
+   "Findings": [
+    {
+     "level": "med",
+     "title": "Missing safety header: content-security-policy",
+     "what_happened": "Limits which scripts can run, blocking many injection attacks.",
+     "easy_fix": "Ask your web developer or host to add the 'content-security-policy' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: x-frame-options",
+     "what_happened": "Stops other sites from hiding your page inside theirs (clickjacking).",
+     "easy_fix": "Ask your web developer or host to add the 'x-frame-options' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: referrer-policy",
+     "what_happened": "Controls how much of your page address is shared with other sites.",
+     "easy_fix": "Ask your web developer or host to add the 'referrer-policy' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: permissions-policy",
+     "what_happened": "Limits access to camera, microphone and location.",
+     "easy_fix": "Ask your web developer or host to add the 'permissions-policy' header.",
+     "category": "headers"
+    },
+    {
+     "level": "ok",
+     "title": "Padlock certificate is valid",
+     "what_happened": "Trusted certificate, expires 09 Feb 2027 (54 days).",
+     "easy_fix": "",
+     "category": "tls"
+    },
+    {
+     "level": "ok",
+     "title": "Email anti-spoofing (SPF + DMARC) set up",
+     "what_happened": "Good protection against fake emails.",
+     "easy_fix": "",
+     "category": "email"
+    }
+   ]
+  },
+  {
+   "Company": "airtasker.com",
+   "Check": "Scam-Smasher",
+   "Level": "ok",
+   "Result": "9 live lookalikes, 0 suspicious",
+   "Findings": [
+    {
+     "level": "low",
+     "title": "airtaker.com: Error page (HTTP 403)"
+    },
+    {
+     "level": "low",
+     "title": "airtaser.com: Error page (HTTP 403)"
+    },
+    {
+     "level": "ok",
+     "title": "airtaskr.com: Owned by the brand (redirects to the official site)"
+    },
+    {
+     "level": "low",
+     "title": "airtasker.net: Empty or placeholder page"
+    },
+    {
+     "level": "ok",
+     "title": "airtasker.com.au: Owned by the brand (redirects to the official site)"
+    },
+    {
+     "level": "low",
+     "title": "airtasker.info: Error page (HTTP 403)"
+    },
+    {
+     "level": "low",
+     "title": "airtasker.online: Registered, but no website"
+    },
+    {
+     "level": "low",
+     "title": "airtasker.site: Empty or placeholder page"
+    },
+    {
+     "level": "low",
+     "title": "airtasker.xyz: Empty or placeholder page"
+    }
+   ]
+  },
+  {
+   "Company": "airtasker.com",
+   "Check": "Outage Radar",
+   "Level": "ok",
+   "Result": "Online, 127 ms",
+   "Findings": [
+    {
+     "level": "ok",
+     "title": "Website status",
+     "ms": 127
+    }
+   ]
+  },
+  {
+   "Company": "fleetwood.com.au",
+   "Check": "Back-Door Finder",
+   "Level": "low",
+   "Result": "Couldn't read certificate logs (HTTPError)",
+   "Findings": []
+  },
+  {
+   "Company": "fleetwood.com.au",
+   "Check": "Supplier Watchdog",
+   "Level": "med",
+   "Result": "Grade B: Missing safety header: strict-transport-security",
+   "Findings": [
+    {
+     "level": "med",
+     "title": "Missing safety header: strict-transport-security",
+     "what_happened": "Tells browsers to always use the padlock (HTTPS).",
+     "easy_fix": "Ask your web developer or host to add the 'strict-transport-security' header.",
+     "category": "headers"
+    },
+    {
+     "level": "med",
+     "title": "Missing safety header: content-security-policy",
+     "what_happened": "Limits which scripts can run, blocking many injection attacks.",
+     "easy_fix": "Ask your web developer or host to add the 'content-security-policy' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: x-frame-options",
+     "what_happened": "Stops other sites from hiding your page inside theirs (clickjacking).",
+     "easy_fix": "Ask your web developer or host to add the 'x-frame-options' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: x-content-type-options",
+     "what_happened": "Stops browsers guessing file types in risky ways.",
+     "easy_fix": "Ask your web developer or host to add the 'x-content-type-options' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: referrer-policy",
+     "what_happened": "Controls how much of your page address is shared with other sites.",
+     "easy_fix": "Ask your web developer or host to add the 'referrer-policy' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Missing safety header: permissions-policy",
+     "what_happened": "Limits access to camera, microphone and location.",
+     "easy_fix": "Ask your web developer or host to add the 'permissions-policy' header.",
+     "category": "headers"
+    },
+    {
+     "level": "low",
+     "title": "Software version shown publicly (server: Pagely-ARES/1.23.0)",
+     "what_happened": "Attackers use version numbers to look up known bugs.",
+     "easy_fix": "Hide or shorten the 'server' header.",
+     "category": "headers"
+    },
+    {
+     "level": "ok",
+     "title": "Padlock certificate is valid",
+     "what_happened": "Trusted certificate, expires 25 Jan 2027 (39 days).",
+     "easy_fix": "",
+     "category": "tls"
+    },
+    {
+     "level": "ok",
+     "title": "Email anti-spoofing (SPF + DMARC) set up",
+     "what_happened": "Good protection against fake emails.",
+     "easy_fix": "",
+     "category": "email"
+    }
+   ]
+  },
+  {
+   "Company": "fleetwood.com.au",
+   "Check": "Scam-Smasher",
+   "Level": "ok",
+   "Result": "5 live lookalikes, 0 suspicious",
+   "Findings": [
+    {
+     "level": "low",
+     "title": "fleetwood.com: Registered, but no website"
+    },
+    {
+     "level": "low",
+     "title": "fleetwood.net: Registered, but no website"
+    },
+    {
+     "level": "low",
+     "title": "fleetwood.org: Empty or placeholder page"
+    },
+    {
+     "level": "low",
+     "title": "fleetwood.info: Empty or placeholder page"
+    },
+    {
+     "level": "low",
+     "title": "fleetwood.xyz: Registered, but no website"
+    }
+   ]
+  },
+  {
+   "Company": "fleetwood.com.au",
+   "Check": "Outage Radar",
+   "Level": "ok",
+   "Result": "Online, 2284 ms",
+   "Findings": [
+    {
+     "level": "ok",
+     "title": "Website status",
+     "ms": 2284
     }
    ]
   },
@@ -646,28 +1575,28 @@
    "Company": "Roblox",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 365 ms",
+   "Result": "Online, 481 ms",
    "Findings": []
   },
   {
    "Company": "Fortnite",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 97 ms",
+   "Result": "Online, 80 ms",
    "Findings": []
   },
   {
    "Company": "Discord",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 134 ms",
+   "Result": "Online, 288 ms",
    "Findings": []
   },
   {
    "Company": "Minecraft",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 231 ms",
+   "Result": "Online, 184 ms",
    "Findings": []
   }
  ]
