@@ -723,6 +723,8 @@ def _go_to_check(check: str, company: str):
         st.session_state.custom_target = company
         st.session_state.biz_tabs = next(t for t in BIZ_TABS if t.endswith(check))
     st.session_state.auto_run = check
+    st.session_state.jump_count = st.session_state.get("jump_count", 0) + 1
+    st.session_state.jump_now = True
     st.session_state.report_seen = True
 
 
@@ -832,6 +834,7 @@ if st.session_state.get("unlocked") and st.session_state.get("show_autoscan"):
 # MODE 1: COMPANY MODE (5 TABS)
 # ==============================================================================
 if company_mode:
+    st.html('<div id="ez-tabs-anchor"></div>')
     tab1, tab2, tab3, tab4, tab5 = st.tabs(BIZ_TABS, key="biz_tabs", on_change="rerun")
 
     # --- TAB 1: BACK-DOOR FINDER ---
@@ -1221,6 +1224,7 @@ if company_mode:
 # MODE 2: NORMAL / GAMER MODE
 # ==============================================================================
 else:
+    st.html('<div id="ez-tabs-anchor"></div>')
     g_tab1, g_tab2, g_tab3, g_tab4 = st.tabs(GAME_TABS, key="game_tabs", on_change="rerun")
 
     # --- GAMER TAB 1: FRIEND LINK CHECKER ---
@@ -1333,6 +1337,16 @@ else:
                    "open-source password checker.")
 
 footer()
+
+# After a jump from the daily report, scroll down to the tab with the results. The jump number
+# makes this a new script every time, so the second, third... jumps scroll too.
+if st.session_state.pop("jump_now", False):
+    st.html(f"""<script>/* jump {st.session_state.get("jump_count", 0)} */
+      setTimeout(() => {{
+        const a = document.getElementById("ez-tabs-anchor");
+        if (a) a.scrollIntoView({{behavior: "smooth", block: "start"}});
+      }}, 700);
+    </script>""", unsafe_allow_javascript=True)
 
 # Remember this visitor's results and sign-ins, so a page refresh doesn't wipe them.
 remember.save()
