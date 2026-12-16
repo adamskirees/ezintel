@@ -155,7 +155,9 @@ function setIcon() {
 function say() {
   if (i >= ps.length) { state = 'idle'; i = 0; show(ps.length); setIcon(); return; }
   show(i);
-  const u = new SpeechSynthesisUtterance(ps[i].textContent), v = voice(), t = ++token;
+  // Say it like "Easy Intel", not E-Z-intel. The words on screen still read EZIntel.
+  const spoken = ps[i].textContent.replace(/EZIntel/g, 'Easy Intel');
+  const u = new SpeechSynthesisUtterance(spoken), v = voice(), t = ++token;
   if (v) u.voice = v;
   u.lang = v ? v.lang : 'en-AU';
   u.rate = 0.95;
