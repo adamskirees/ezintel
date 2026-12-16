@@ -631,7 +631,7 @@ with st.sidebar:
         state = overnight_state()
         if overnight.can_switch() and state is not None:
             want = st.toggle("24/7 scans", value=state,
-                             help="Turns the every-3-hours GitHub scans on or off, even when the app is closed.")
+                             help="Turns the every-hour GitHub scans on or off, even when the app is closed.")
             if want != state:
                 worked, msg = overnight.set_schedule(want)
                 overnight_state.clear()
@@ -716,7 +716,7 @@ if st.session_state.get("unlocked") and st.session_state.get("show_autoscan"):
 
     with st.container(border=True):
         st.subheader(":material/bedtime: Overnight scans")
-        st.caption("GitHub runs the full auto-scan every 3 hours, day and night, even when your computer is off. "
+        st.caption("GitHub runs the full auto-scan every hour, day and night, even when your computer is off. "
                    "Check here in the morning. The companies come from `watchlist.txt` in the GitHub repo.")
         latest = load_overnight()
         if not latest:

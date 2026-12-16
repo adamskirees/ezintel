@@ -268,5 +268,5 @@ Hover over a square to see exactly what happened.
 - **If it's a game:** now you know when it usually goes down, like update days, so you can plan your
   gaming around it. 🎮
 
-**More checks = a better calendar.** The 24/7 scans fill it in every 3 hours, and every check you run adds to it.
+**More checks = a better calendar.** The 24/7 scans fill it in every hour, and every check you run adds to it.
 """

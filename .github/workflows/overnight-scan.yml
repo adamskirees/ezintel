@@ -6,7 +6,7 @@ name: Overnight scan
 
 on:
   schedule:
-    - cron: "23 */3 * * *"   # every 3 hours (at 23 minutes past)
+    - cron: "23 * * * *"   # every hour (at 23 minutes past)
   workflow_dispatch:          # adds a "Run workflow" button on GitHub
 
 permissions:

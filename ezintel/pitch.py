@@ -22,7 +22,7 @@ SCRIPT = [
     "your website. Supplier Watchdog gives the companies you rely on a simple A to F grade. The Lost Key Alarm "
     "warns you if secret keys have leaked. Scam-Smasher hunts for lookalike websites pretending to be you, and "
     "helps you write the takedown report. And Outage Radar tells you when something you depend on goes down.",
-    "While you sleep, EZIntel keeps checking, around the clock, every three hours.",
+    "While you sleep, EZIntel keeps checking, around the clock, every hour.",
     "Every check is passive. EZIntel looks the way any visitor could, and never tries to break in. That keeps it "
     "safe and polite.",
     "And it's built with Australian businesses in mind, starting small and growing from there.",
