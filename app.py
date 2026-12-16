@@ -358,8 +358,13 @@ def show_previews(sites: list[tuple], warm: bool = True, intro: str = "", zoom: 
                 if not shown_ok:
                     st.caption(":material/image_not_supported: No picture available. The site may be "
                                "blocking screenshots, or have nothing to show.")
-                st.markdown(f"{dot(level)} [{domain}]({url})")
-                st.caption(label)  # e.g. the company, or why the dot is red
+                tag = x[4] if len(x) > 4 else ""
+                if tag:  # the same words as the table's "Why the dot" column
+                    st.markdown(f"{dot(level)[:-2]}● **{tag}**]")
+                    st.markdown(f"[{domain}]({url})")
+                else:
+                    st.markdown(f"{dot(level)} [{domain}]({url})")
+                st.caption(label)  # e.g. the company, or what's there
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -859,8 +864,8 @@ if company_mode:
             # Pictures of the live risky ones only (dead ones would just be blank).
             risky = live_df[live_df["Level"].isin(["high", "med"])].head(12)
             if not risky.empty:
-                show_previews([(r["Subdomain"], f"https://{r['Subdomain']}",
-                                "**" + r["Status"] + ".** " + r["What's there"], r["Level"])
+                show_previews([(r["Subdomain"], f"https://{r['Subdomain']}", r["What's there"], r["Level"],
+                                r["Status"])
                                for _, r in risky.iterrows()],
                               warm=st.session_state.pop("backdoor_warm", False),
                               intro="What the risky subdomains that are still running look like.")
