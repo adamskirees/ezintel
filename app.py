@@ -697,6 +697,25 @@ with st.sidebar:
                "Only scan sites you own or are allowed to check.")
 
 # --- OWNER-ONLY AUTO-SCAN (needs an access code from the sidebar) ---
+# --- DAILY REPORT (owner): the morning summary, right here instead of by email ---
+if st.session_state.get("unlocked"):
+    from datetime import datetime as _dt
+    from zoneinfo import ZoneInfo as _Zone
+
+    from ezintel import morning
+
+    _hour = _dt.now(_Zone("Australia/Brisbane")).hour
+    _greet = "Good morning!" if _hour < 12 else "Good afternoon!" if _hour < 18 else "Good evening!"
+    _subject, _text, _html = morning.build(load_overnight(), load_overnight_history(), greeting=_greet)
+    _headline = _subject.split(": ", 1)[-1]
+    with st.expander(f"Your daily report: {_headline}", icon=":material/wb_sunny:",
+                     expanded=not st.session_state.get("report_seen")):
+        st.markdown(_html, unsafe_allow_html=True)
+        st.caption("Made from the 24/7 scans. It updates after every scan, so check it each morning.")
+        if st.button("Got it, fold it away", key="report_seen_btn", icon=":material/check:"):
+            st.session_state.report_seen = True
+            st.rerun()
+
 if st.session_state.get("unlocked") and st.session_state.get("show_autoscan"):
     with st.container(border=True):
         st.subheader(":material/bolt: Full auto-scan")

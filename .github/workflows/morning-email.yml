@@ -1,12 +1,14 @@
-# Emails a short summary of the latest 24/7 scans every morning at 7 am Brisbane time.
+# OPTIONAL: emails the daily report. The report already shows in the app (Owner tools unlocked),
+# so this is switched off. To email it every morning at 7 am Brisbane time, put the
+# "schedule:" lines below back (remove the # in front of them).
 # Email settings are GitHub secrets (Settings > Secrets and variables > Actions):
 #   EMAIL_TO, SMTP_USER, SMTP_PASSWORD (an app password), and optionally SMTP_HOST, SMTP_PORT.
 # Until they're added, it runs but sends nothing.
 name: Morning email
 
 on:
-  schedule:
-    - cron: "0 21 * * *"   # 21:00 UTC = 7:00 am Brisbane (no daylight saving there)
+  # schedule:
+  #   - cron: "0 21 * * *"   # 21:00 UTC = 7:00 am Brisbane (no daylight saving there)
   workflow_dispatch:        # adds a "Run workflow" button on GitHub, to send one now
 
 permissions:

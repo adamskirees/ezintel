@@ -77,10 +77,13 @@ if you add it as a GitHub secret (repo **Settings → Secrets and variables → 
    `GITHUB_TOKEN = "github_pat_..."`
 - GitHub pauses schedules in repos with no activity for 60 days; re-enable it in Actions if that happens.
 
-## Morning email (7 am Brisbane time)
+## Daily report (in the app) and optional morning email
 
-`.github/workflows/morning-email.yml` emails a short green / yellow / red summary of the latest
-24/7 scans every morning. To switch it on, add these in GitHub: **Settings > Secrets and variables >
+When Owner tools are unlocked, **Your daily report** at the top of the page shows a short
+green / yellow / red summary of the latest 24/7 scans. No setup needed.
+
+Optional: `.github/workflows/morning-email.yml` can also email it at 7 am Brisbane time (its
+schedule is commented out; remove the `#`s to turn it on). To use it, add these in GitHub: **Settings > Secrets and variables >
 Actions > New repository secret** (they stay private even though the code is public):
 
 - `EMAIL_TO`: who gets the email (several addresses: separate them with commas)
