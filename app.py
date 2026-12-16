@@ -15,9 +15,10 @@ from ezintel import outage_history
 from ezintel.alerts import send_alert
 from ezintel.theme import DOT, apply_style, asset, mode_icon, dot, dot_table, footer, header, legend
 from ezintel.storage import record_scan, recent_scans
-from ezintel import permanent, verify
+from ezintel import permanent, remember, verify
 
 # 1. PAGE SETUP & BRANDING (styling lives in ezintel/theme.py)
+remember.restore()  # bring back results and sign-ins after a page refresh
 _mode_now = ("business" if st.session_state.get("business") else "personal") if st.session_state.get("mode_chosen") else "welcome"
 st.set_page_config(page_title="EZIntel | Passive Threat Intelligence", page_icon=mode_icon(_mode_now), layout="wide")
 st.logo(mode_icon(_mode_now), size="large")
@@ -1212,6 +1213,9 @@ else:
                    "open-source password checker.")
 
 footer()
+
+# Remember this visitor's results and sign-ins, so a page refresh doesn't wipe them.
+remember.save()
 
 # Save this run's website/game status checks to the permanent history on GitHub.
 if permanent.flush():
