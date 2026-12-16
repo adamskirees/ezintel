@@ -1,6 +1,6 @@
 # Runs the EZIntel auto-scan on a schedule, even when nobody has the app open.
 # Results are saved to the "scan-results" branch, which the app reads in Owner tools.
-# Change how often it runs by editing the cron line (times are UTC).
+# Change how often it runs by editing the cron line (times are UTC). 
 # Pause it: GitHub repo > Actions > Overnight scan > "..." > Disable workflow.
 name: Overnight scan
 
