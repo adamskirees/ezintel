@@ -1,13 +1,154 @@
 {
- "ran_at": "2026-12-17T20:39:12+00:00",
- "took_seconds": 489,
+ "ran_at": "2026-12-18T00:49:16+00:00",
+ "took_seconds": 405,
  "rows": [
   {
    "Company": "auspost.com.au",
    "Check": "Back-Door Finder",
-   "Level": "low",
-   "Result": "Couldn't read certificate logs (HTTPError)",
-   "Findings": []
+   "Level": "high",
+   "Result": "8 risky and 12 test/locked subdomains still running (visited 40 of 500)",
+   "Findings": [
+    {
+     "level": "med",
+     "title": "video-review-portal.test-01.lsi-np.gcp.auspost.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "video-review-portal.prod-01.lsi-p.gcp.auspost.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "high",
+     "title": "accessone-admin.auspost.com.au: Live admin-style page",
+     "what_happened": "Anyone on the internet can reach this login. Scammers try passwords on pages like this, or copy them for fake look-alike pages. Title: Accessone Admin",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "high",
+     "title": "accessone-admin-staging.auspost.com.au: Live admin-style page",
+     "what_happened": "Anyone on the internet can reach this login. Scammers try passwords on pages like this, or copy them for fake look-alike pages. Title: Accessone Admin",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "high",
+     "title": "uemportal.auspost.com.au: Live admin-style page",
+     "what_happened": "Anyone on the internet can reach this login. Scammers try passwords on pages like this, or copy them for fake look-alike pages. Title: Login",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "high",
+     "title": "admin.return.auspost.com.au: Live admin-style page",
+     "what_happened": "Anyone on the internet can reach this login. Scammers try passwords on pages like this, or copy them for fake look-alike pages. Title: Returns Portal Admin",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "test.admin.return.auspost.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "high",
+     "title": "vpn1.auspost.com.au: Live admin-style page",
+     "what_happened": "Anyone on the internet can reach this login. Scammers try passwords on pages like this, or copy them for fake look-alike pages. Title: BIG-IP logout page",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "high",
+     "title": "vpn3.auspost.com.au: Live admin-style page",
+     "what_happened": "Anyone on the internet can reach this login. Scammers try passwords on pages like this, or copy them for fake look-alike pages. Title: BIG-IP logout page",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "high",
+     "title": "vpn.auspost.com.au: Live admin-style page",
+     "what_happened": "Anyone on the internet can reach this login. Scammers try passwords on pages like this, or copy them for fake look-alike pages. Title: BIG-IP logout page",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "customerportal.auspost.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "high",
+     "title": "uemportal.test.npe.auspost.com.au: Live admin-style page",
+     "what_happened": "Anyone on the internet can reach this login. Scammers try passwords on pages like this, or copy them for fake look-alike pages. Title: Login",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "api.dev-01.emr-np.gcp.auspost.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "rest.test.lookr-actn-np.gcp.auspost.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "api.vtest-01.emr-np.gcp.auspost.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "api.ptest-01.emr-np.gcp.auspost.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "api.dev-04.emr-np.gcp.auspost.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "api.stest-01.emr-np.gcp.auspost.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "api.dev-02.emr-np.gcp.auspost.com.au: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "test.return.auspost.com.au: Live test site",
+     "what_happened": "A test or old site that's still running. These are often forgotten and not kept up to date. Title: Returns Portal",
+     "easy_fix": "",
+     "category": "subdomains"
+    }
+   ]
   },
   {
    "Company": "auspost.com.au",
@@ -25,7 +166,7 @@
     {
      "level": "ok",
      "title": "Padlock certificate is valid",
-     "what_happened": "Trusted certificate, expires 15 Apr 2027 (119 days).",
+     "what_happened": "Trusted certificate, expires 15 Apr 2027 (118 days).",
      "easy_fix": "",
      "category": "tls"
     },
@@ -102,12 +243,12 @@
    "Company": "auspost.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 97 ms",
+   "Result": "Online, 70 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 97
+     "ms": 70
     }
    ]
   },
@@ -205,7 +346,7 @@
     {
      "level": "ok",
      "title": "Padlock certificate is valid",
-     "what_happened": "Trusted certificate, expires 24 Jan 2027 (38 days).",
+     "what_happened": "Trusted certificate, expires 24 Jan 2027 (37 days).",
      "easy_fix": "",
      "category": "tls"
     },
@@ -262,12 +403,12 @@
    "Company": "woolworths.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 371 ms",
+   "Result": "Online, 185 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 371
+     "ms": 185
     }
    ]
   },
@@ -400,7 +541,7 @@
     {
      "level": "ok",
      "title": "Padlock certificate is valid",
-     "what_happened": "Trusted certificate, expires 26 May 2027 (160 days).",
+     "what_happened": "Trusted certificate, expires 26 May 2027 (159 days).",
      "easy_fix": "",
      "category": "tls"
     },
@@ -444,29 +585,21 @@
    "Company": "bunnings.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 641 ms",
+   "Result": "Online, 518 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 641
+     "ms": 518
     }
    ]
   },
   {
    "Company": "bondscouriers.com.au",
    "Check": "Back-Door Finder",
-   "Level": "ok",
-   "Result": "0 risky and 0 test/locked subdomains still running (visited 4 of 4)",
-   "Findings": [
-    {
-     "level": "ok",
-     "title": "No risky subdomains still running",
-     "what_happened": "",
-     "easy_fix": "",
-     "category": "subdomains"
-    }
-   ]
+   "Level": "low",
+   "Result": "Couldn't read certificate logs (HTTPError)",
+   "Findings": []
   },
   {
    "Company": "bondscouriers.com.au",
@@ -533,7 +666,7 @@
     {
      "level": "ok",
      "title": "Padlock certificate is valid",
-     "what_happened": "Trusted certificate, expires 20 Apr 2027 (124 days).",
+     "what_happened": "Trusted certificate, expires 20 Apr 2027 (123 days).",
      "easy_fix": "",
      "category": "tls"
     }
@@ -550,12 +683,12 @@
    "Company": "bondscouriers.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 1219 ms",
+   "Result": "Online, 712 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 1219
+     "ms": 712
     }
    ]
   },
@@ -665,12 +798,12 @@
    "Company": "teltra.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 529 ms",
+   "Result": "Online, 339 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 529
+     "ms": 339
     }
    ]
   },
@@ -847,7 +980,7 @@
     {
      "level": "ok",
      "title": "Padlock certificate is valid",
-     "what_happened": "Trusted certificate, expires 06 Apr 2027 (110 days).",
+     "what_happened": "Trusted certificate, expires 06 Apr 2027 (109 days).",
      "easy_fix": "",
      "category": "tls"
     },
@@ -864,7 +997,7 @@
    "Company": "coles.com.au",
    "Check": "Scam-Smasher",
    "Level": "med",
-   "Result": "10 live lookalikes, 2 suspicious: coles.com, coles.net",
+   "Result": "10 live lookalikes, 1 suspicious: coles.net",
    "Findings": [
     {
      "level": "low",
@@ -879,8 +1012,8 @@
      "title": "cole.com.au: Registered, but no website"
     },
     {
-     "level": "med",
-     "title": "coles.com: Has content that mentions the brand"
+     "level": "low",
+     "title": "coles.com: Empty or placeholder page"
     },
     {
      "level": "med",
@@ -912,12 +1045,12 @@
    "Company": "coles.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 885 ms",
+   "Result": "Online, 683 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 885
+     "ms": 683
     }
    ]
   },
@@ -1124,120 +1257,21 @@
    "Company": "aldi.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 856 ms",
+   "Result": "Online, 1306 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 856
+     "ms": 1306
     }
    ]
   },
   {
    "Company": "airtasker.com",
    "Check": "Back-Door Finder",
-   "Level": "med",
-   "Result": "0 risky and 14 test/locked subdomains still running (visited 40 of 90)",
-   "Findings": [
-    {
-     "level": "med",
-     "title": "login.dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "automated.dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "discover.dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "id.dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "content.dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "seo-pages-eu-west-2.dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "seo-pages.dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "internal.status.dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "cms.dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "www.dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "web-assets.dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "tggbookings.dev.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "stage.airtasker.com: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    }
-   ]
+   "Level": "low",
+   "Result": "Couldn't read certificate logs (HTTPError)",
+   "Findings": []
   },
   {
    "Company": "airtasker.com",
@@ -1337,12 +1371,12 @@
    "Company": "airtasker.com",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 99 ms",
+   "Result": "Online, 115 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 99
+     "ms": 115
     }
    ]
   },
@@ -1414,12 +1448,12 @@
    "Company": "fleetwood.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 136 ms",
+   "Result": "Online, 154 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 136
+     "ms": 154
     }
    ]
   },
@@ -1427,14 +1461,14 @@
    "Company": "Roblox",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 97 ms",
+   "Result": "Online, 134 ms",
    "Findings": []
   },
   {
    "Company": "Fortnite",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 102 ms",
+   "Result": "Online, 47 ms",
    "Findings": []
   },
   {
@@ -1448,7 +1482,7 @@
    "Company": "Minecraft",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 99 ms",
+   "Result": "Online, 386 ms",
    "Findings": []
   }
  ]
