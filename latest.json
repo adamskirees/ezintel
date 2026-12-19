@@ -1,6 +1,6 @@
 {
- "ran_at": "2026-12-19T14:23:11+00:00",
- "took_seconds": 534,
+ "ran_at": "2026-12-19T18:39:30+00:00",
+ "took_seconds": 442,
  "rows": [
   {
    "Company": "auspost.com.au",
@@ -243,12 +243,12 @@
    "Company": "auspost.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 38 ms",
+   "Result": "Online, 221 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 38
+     "ms": 221
     }
    ]
   },
@@ -403,12 +403,12 @@
    "Company": "woolworths.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 173 ms",
+   "Result": "Online, 345 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 173
+     "ms": 345
     }
    ]
   },
@@ -585,21 +585,29 @@
    "Company": "bunnings.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 504 ms",
+   "Result": "Online, 604 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 504
+     "ms": 604
     }
    ]
   },
   {
    "Company": "bondscouriers.com.au",
    "Check": "Back-Door Finder",
-   "Level": "low",
-   "Result": "Couldn't read certificate logs (HTTPError)",
-   "Findings": []
+   "Level": "ok",
+   "Result": "0 risky and 0 test/locked subdomains still running (visited 4 of 4)",
+   "Findings": [
+    {
+     "level": "ok",
+     "title": "No risky subdomains still running",
+     "what_happened": "",
+     "easy_fix": "",
+     "category": "subdomains"
+    }
+   ]
   },
   {
    "Company": "bondscouriers.com.au",
@@ -683,21 +691,29 @@
    "Company": "bondscouriers.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 937 ms",
+   "Result": "Online, 1171 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 937
+     "ms": 1171
     }
    ]
   },
   {
    "Company": "teltra.com.au",
    "Check": "Back-Door Finder",
-   "Level": "low",
-   "Result": "Couldn't read certificate logs (HTTPError)",
-   "Findings": []
+   "Level": "ok",
+   "Result": "0 risky and 0 test/locked subdomains still running (visited 10 of 10)",
+   "Findings": [
+    {
+     "level": "ok",
+     "title": "No risky subdomains still running",
+     "what_happened": "",
+     "easy_fix": "",
+     "category": "subdomains"
+    }
+   ]
   },
   {
    "Company": "teltra.com.au",
@@ -798,12 +814,12 @@
    "Company": "teltra.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 264 ms",
+   "Result": "Online, 686 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 264
+     "ms": 686
     }
    ]
   },
@@ -903,52 +919,9 @@
   {
    "Company": "coles.com.au",
    "Check": "Back-Door Finder",
-   "Level": "high",
-   "Result": "1 risky and 5 test/locked subdomains still running (visited 40 of 491)",
-   "Findings": [
-    {
-     "level": "med",
-     "title": "supplierportaltest.coles.com.au: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "www.supplierportaltest.coles.com.au: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "high",
-     "title": "admin.businesscredit.coles.com.au: Live admin-style page",
-     "what_happened": "Anyone on the internet can reach this login. Scammers try passwords on pages like this, or copy them for fake look-alike pages. Title: Sign in \u30fb Cloudflare Access",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "pcsupportportal-uat.coles.com.au: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "creditcards-dev.coles.com.au: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    },
-    {
-     "level": "med",
-     "title": "pcva-dev.coles.com.au: Locked",
-     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
-     "easy_fix": "",
-     "category": "subdomains"
-    }
-   ]
+   "Level": "low",
+   "Result": "Couldn't read certificate logs (HTTPError)",
+   "Findings": []
   },
   {
    "Company": "coles.com.au",
@@ -1045,12 +1018,12 @@
    "Company": "coles.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 557 ms",
+   "Result": "Online, 627 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 557
+     "ms": 627
     }
    ]
   },
@@ -1257,12 +1230,12 @@
    "Company": "aldi.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 352 ms",
+   "Result": "Online, 286 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 352
+     "ms": 286
     }
    ]
   },
@@ -1477,12 +1450,12 @@
    "Company": "airtasker.com",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 147 ms",
+   "Result": "Online, 139 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 147
+     "ms": 139
     }
    ]
   },
@@ -1583,12 +1556,12 @@
    "Company": "fleetwood.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 291 ms",
+   "Result": "Online, 336 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 291
+     "ms": 336
     }
    ]
   },
@@ -1596,28 +1569,28 @@
    "Company": "Roblox",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 250 ms",
+   "Result": "Online, 366 ms",
    "Findings": []
   },
   {
    "Company": "Fortnite",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 98 ms",
+   "Result": "Online, 81 ms",
    "Findings": []
   },
   {
    "Company": "Discord",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 88 ms",
+   "Result": "Online, 83 ms",
    "Findings": []
   },
   {
    "Company": "Minecraft",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 347 ms",
+   "Result": "Online, 214 ms",
    "Findings": []
   }
  ]
