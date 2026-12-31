@@ -1,6 +1,6 @@
 {
- "ran_at": "2026-12-31T15:29:23+00:00",
- "took_seconds": 685,
+ "ran_at": "2026-12-31T21:58:45+00:00",
+ "took_seconds": 654,
  "rows": [
   {
    "Company": "auspost.com.au",
@@ -243,12 +243,12 @@
    "Company": "auspost.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 82 ms",
+   "Result": "Online, 106 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 82
+     "ms": 106
     }
    ]
   },
@@ -368,12 +368,12 @@
    "Company": "woolworths.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 180 ms",
+   "Result": "Online, 150 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 180
+     "ms": 150
     }
    ]
   },
@@ -558,12 +558,12 @@
    "Company": "bunnings.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 653 ms",
+   "Result": "Online, 609 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 653
+     "ms": 609
     }
    ]
   },
@@ -664,12 +664,12 @@
    "Company": "bondscouriers.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 1221 ms",
+   "Result": "Online, 1179 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 1221
+     "ms": 1179
     }
    ]
   },
@@ -787,12 +787,12 @@
    "Company": "teltra.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 458 ms",
+   "Result": "Online, 484 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 458
+     "ms": 484
     }
    ]
   },
@@ -1044,12 +1044,12 @@
    "Company": "coles.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 852 ms",
+   "Result": "Online, 720 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 852
+     "ms": 720
     }
    ]
   },
@@ -1260,21 +1260,127 @@
    "Company": "aldi.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 399 ms",
+   "Result": "Online, 1123 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 399
+     "ms": 1123
     }
    ]
   },
   {
    "Company": "airtasker.com",
    "Check": "Back-Door Finder",
-   "Level": "low",
-   "Result": "Couldn't read certificate logs (HTTPError)",
-   "Findings": []
+   "Level": "med",
+   "Result": "0 risky and 15 test/locked subdomains still running (visited 40 of 91)",
+   "Findings": [
+    {
+     "level": "med",
+     "title": "login.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "storybook.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "automated.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "discover.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "id.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "content.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "seo-pages-eu-west-2.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "seo-pages.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "internal.status.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "cms.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "www.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "web-assets.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "tggbookings.dev.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    },
+    {
+     "level": "med",
+     "title": "stage.airtasker.com: Locked",
+     "what_happened": "Running, but asks for a login or blocks visitors (error 403).",
+     "easy_fix": "",
+     "category": "subdomains"
+    }
+   ]
   },
   {
    "Company": "airtasker.com",
@@ -1374,12 +1480,12 @@
    "Company": "airtasker.com",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 108 ms",
+   "Result": "Online, 121 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 108
+     "ms": 121
     }
    ]
   },
@@ -1480,12 +1586,12 @@
    "Company": "fleetwood.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 145 ms",
+   "Result": "Online, 190 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 145
+     "ms": 190
     }
    ]
   },
@@ -1493,28 +1599,28 @@
    "Company": "Roblox",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 245 ms",
+   "Result": "Online, 137 ms",
    "Findings": []
   },
   {
    "Company": "Fortnite",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 78 ms",
+   "Result": "Online, 134 ms",
    "Findings": []
   },
   {
    "Company": "Discord",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 62 ms",
+   "Result": "Online, 79 ms",
    "Findings": []
   },
   {
    "Company": "Minecraft",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 156 ms",
+   "Result": "Online, 172 ms",
    "Findings": []
   }
  ]
