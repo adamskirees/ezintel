@@ -1,6 +1,6 @@
 {
- "ran_at": "2027-01-02T07:54:54+00:00",
- "took_seconds": 421,
+ "ran_at": "2027-01-02T15:31:25+00:00",
+ "took_seconds": 361,
  "rows": [
   {
    "Company": "auspost.com.au",
@@ -243,12 +243,12 @@
    "Company": "auspost.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 36 ms",
+   "Result": "Online, 73 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 36
+     "ms": 73
     }
    ]
   },
@@ -368,12 +368,12 @@
    "Company": "woolworths.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 65 ms",
+   "Result": "Online, 486 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 65
+     "ms": 486
     }
    ]
   },
@@ -558,12 +558,12 @@
    "Company": "bunnings.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 457 ms",
+   "Result": "Online, 624 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 457
+     "ms": 624
     }
    ]
   },
@@ -664,12 +664,12 @@
    "Company": "bondscouriers.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 856 ms",
+   "Result": "Online, 1208 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 856
+     "ms": 1208
     }
    ]
   },
@@ -753,7 +753,7 @@
     {
      "level": "ok",
      "title": "Padlock certificate is valid",
-     "what_happened": "Trusted certificate, expires 23 Feb 2027 (52 days).",
+     "what_happened": "Trusted certificate, expires 23 Feb 2027 (51 days).",
      "easy_fix": "",
      "category": "tls"
     }
@@ -787,12 +787,12 @@
    "Company": "teltra.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 230 ms",
+   "Result": "Online, 445 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 230
+     "ms": 445
     }
    ]
   },
@@ -1044,12 +1044,12 @@
    "Company": "coles.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 518 ms",
+   "Result": "Online, 733 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 518
+     "ms": 733
     }
    ]
   },
@@ -1168,7 +1168,7 @@
     {
      "level": "ok",
      "title": "Padlock certificate is valid",
-     "what_happened": "Trusted certificate, expires 30 Mar 2027 (87 days).",
+     "what_happened": "Trusted certificate, expires 30 Mar 2027 (86 days).",
      "easy_fix": "",
      "category": "tls"
     },
@@ -1260,12 +1260,12 @@
    "Company": "aldi.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 103 ms",
+   "Result": "Online, 195 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 103
+     "ms": 195
     }
    ]
   },
@@ -1480,12 +1480,12 @@
    "Company": "airtasker.com",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 124 ms",
+   "Result": "Online, 137 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 124
+     "ms": 137
     }
    ]
   },
@@ -1586,12 +1586,12 @@
    "Company": "fleetwood.com.au",
    "Check": "Outage Radar",
    "Level": "ok",
-   "Result": "Online, 77 ms",
+   "Result": "Online, 158 ms",
    "Findings": [
     {
      "level": "ok",
      "title": "Website status",
-     "ms": 77
+     "ms": 158
     }
    ]
   },
@@ -1599,28 +1599,28 @@
    "Company": "Roblox",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 252 ms",
+   "Result": "Online, 166 ms",
    "Findings": []
   },
   {
    "Company": "Fortnite",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 65 ms",
+   "Result": "Online, 108 ms",
    "Findings": []
   },
   {
    "Company": "Discord",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 57 ms",
+   "Result": "Online, 81 ms",
    "Findings": []
   },
   {
    "Company": "Minecraft",
    "Check": "Game Status",
    "Level": "ok",
-   "Result": "Online, 531 ms",
+   "Result": "Online, 272 ms",
    "Findings": []
   }
  ]
